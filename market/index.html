@@ -1,0 +1,2482 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>孟勳的片面之詞 | Meng Hsun talking shits</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, Noto Sans TC, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TradingView Advanced Chart Library (用於下方精選 K 線焦點區) -->
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canvas: '#F3F5F9',
+            card: '#FFFFFF',
+          },
+          boxShadow: {
+            'soft': '0 2px 12px -2px rgba(15, 23, 42, 0.05), 0 1px 3px -1px rgba(15, 23, 42, 0.03)',
+            'soft-hover': '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F3F5F9;
+      color: #1E293B;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* 自訂清爽捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    /* 確保下方精選焦點 K 線圖表填滿容器 */
+    .tv-focus-wrapper > div {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    /* 拖曳排序視覺回饋 */
+    .tile-dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    .tile-drag-over {
+      border-color: #6366F1 !important;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25) !important;
+    }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.15); }
+    }
+    .alert-triggered-card {
+      border-color: #F59E0B !important;
+      animation: pulseBorder 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/15 selection:text-indigo-700">
+
+  <!-- 1. 頂部導覽與操作列 (Top Navigation Header) -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- 左側：品牌標題與美股/台股即時開休市燈號 -->
+      <div class="flex items-center gap-3.5 flex-wrap">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-slate-800 tracking-tight leading-tight">孟勳的片面之詞</h1>
+            <p class="text-[11px] text-slate-400 font-medium tracking-wider">MENG HSUN TALKING SHITS</p>
+          </div>
+        </div>
+
+        <!-- 工作區主分頁切換 (跨市場總覽 / 台股 ETF 專區) -->
+        <div role="tablist" aria-label="監控工作區切換" class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/80">
+          <button id="ws-tab-macro" role="tab" aria-selected="true" onclick="switchWorkspace('macro')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs transition-all flex items-center gap-1.5">
+            <span>🌐 跨市場總覽</span>
+          </button>
+          <button id="ws-tab-etf" role="tab" aria-selected="false" onclick="switchWorkspace('etf')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+            <span>🇹🇼 台股 ETF 專區</span>
+          </button>
+        </div>
+
+        <!-- 雙時區與市場開休市狀態膠囊 -->
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 text-xs">
+          <!-- 台股狀態 -->
+          <div class="flex items-center gap-1.5">
+            <span id="tw-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span class="text-slate-500 font-medium">台北</span>
+            <span id="tw-clock" class="font-mono font-semibold text-slate-700 tabular-nums">--:--</span>
+            <span id="tw-status-text" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-200/70 text-slate-600">讀取中</span>
+          </div>
+          <span class="text-slate-300">|</span>
+          <!-- 美股狀態 -->
+          <div class="flex items-center gap-1.5">
+            <span id="us-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span class="text-slate-500 font-medium">美東</span>
+            <span id="ny-clock" class="font-mono font-semibold text-slate-700 tabular-nums">--:--</span>
+            <span id="us-status-text" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-200/70 text-slate-600">讀取中</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：擴充與配置按鈕群組 -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- 漲跌配色切換：國際綠漲 / 台股紅漲 -->
+        <button id="btn-color-scheme" onclick="toggleColorScheme()" title="切換漲跌紅綠配色習慣" class="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-xs font-semibold text-slate-700 transition-all flex items-center gap-1.5">
+          <span id="color-scheme-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="color-scheme-label">國際綠漲</span>
+        </button>
+
+        <!-- 財經日曆抽屜開關 -->
+        <button id="btn-calendar-toggle" onclick="toggleCalendarDrawer()" class="px-2.5 py-1.5 rounded-xl bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/80 text-xs font-semibold text-amber-800 transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>財經日曆</span>
+        </button>
+
+        <!-- 卡片顯示模式切換：點數報價（預設） / 含日內走勢圖 -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/80">
+          <button id="btn-tile-mode-quote" onclick="setTileDisplayMode('quote')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs transition-all">
+            精簡報價
+          </button>
+          <button id="btn-tile-mode-chart" onclick="setTileDisplayMode('chart')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all">
+            含走勢圖
+          </button>
+        </div>
+
+        <button onclick="openSymbolModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-semibold shadow-sm shadow-indigo-500/20 transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>新增標的</span>
+        </button>
+
+        <button onclick="openJsonModal()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold shadow-2xs transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+          <span>JSON 配置</span>
+        </button>
+
+        <button onclick="resetToDefaults()" title="恢復當前工作區預設監控標的" class="px-2.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-medium transition-all">
+          <span>重設</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 分類篩選膠囊列 (Category Filter Pills) -->
+    <div class="bg-slate-50/70 border-t border-slate-100">
+      <div class="max-w-[1680px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto">
+        <div id="category-pills" class="flex items-center gap-1.5">
+          <!-- 由 JS 動態生成篩選膠囊 -->
+        </div>
+        <div class="text-[11px] text-slate-500 whitespace-nowrap hidden lg:flex items-center gap-2">
+          <span class="text-slate-400">提示：可直接拖曳卡片調整排序</span>
+          <span class="text-slate-300">|</span>
+          <span id="quote-engine-status" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-medium">資料引擎：多源掃描＋Yahoo 備援</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. 主內容區域 -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- 2.0 可收合財經日曆抽屜 (預設隱藏，點擊頂部「財經日曆」展開) -->
+    <section id="calendar-drawer" class="hidden bg-white rounded-2xl border border-amber-200/90 shadow-soft overflow-hidden">
+      <div class="px-4 py-2.5 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <h2 class="text-xs sm:text-sm font-bold text-slate-800">全球重大經濟數據與央行利率決議日曆（CPI / 非農 / FOMC）</h2>
+        </div>
+        <button onclick="toggleCalendarDrawer()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-white/80">收合日曆 ✕</button>
+      </div>
+      <div id="tv-calendar-container" class="h-[360px] w-full bg-white"></div>
+    </section>
+
+    <!-- 2.1 跨市場連動風向指標列 (隨工作區自動切換 跨市場總覽 / 台股 ETF 戰情) -->
+    <section aria-label="跨市場連動風向參考" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200/80 px-4 py-3 shadow-2xs flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div id="signal-card-0-label" class="text-[11px] font-semibold text-slate-400">台股開盤強弱參考（TSM ADR + 費半 + NQ）</div>
+          <div id="signal-tw-open-title" class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 truncate">計算跨市場連動中...</div>
+        </div>
+        <span id="signal-tw-open-badge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-slate-100 text-slate-600 shrink-0">--</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 px-4 py-3 shadow-2xs flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div id="signal-card-1-label" class="text-[11px] font-semibold text-slate-400">科技與半導體風險偏好（SOX vs SPX）</div>
+          <div id="signal-tech-title" class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 truncate">計算板塊強弱中...</div>
+        </div>
+        <span id="signal-tech-badge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-slate-100 text-slate-600 shrink-0">--</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 px-4 py-3 shadow-2xs flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div id="signal-card-2-label" class="text-[11px] font-semibold text-slate-400">總經資金與利率壓力（10Y 美債 + 美元指數）</div>
+          <div id="signal-macro-title" class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 truncate">評估利率匯率環境...</div>
+        </div>
+        <span id="signal-macro-badge" class="px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-slate-100 text-slate-600 shrink-0">--</span>
+      </div>
+    </section>
+
+    <!-- 2.2 核心方格陣列：一標的對應一方格 (支援拖曳排序、日內區間進度條、到價提醒) -->
+    <section aria-label="即時標的監控方格">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <h2 id="tiles-section-heading" class="text-sm font-bold text-slate-700">即時報價與日內區間總覽</h2>
+          <span id="visible-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-100">15 項標的</span>
+          <span id="active-alerts-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">0 個到價監控</span>
+        </div>
+        <div class="flex items-center gap-2.5 text-xs text-slate-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="quotes-last-sync">純淨即時行情串流中（每 5 秒更新）</span>
+          <button onclick="refreshAllNativeQuotes(true)" class="px-2 py-0.5 rounded-md bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 text-[11px] font-semibold shadow-2xs transition-colors">
+            全部刷新
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 欄響應式方格容器 -->
+      <div id="tiles-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 卡片將由 JavaScript 動態生成 -->
+      </div>
+    </section>
+
+    <!-- 2.3 具分類分頁與關鍵字高亮過濾的跨市場財經新聞快訊區 -->
+    <section id="market-news-section" aria-label="最新財經新聞快訊">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden">
+        <!-- 頂部：標題 + 分類切換 Tabs + 狀態與更新按鈕 -->
+        <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-slate-800">最新市場新聞快訊</h2>
+              <span id="news-active-badge" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-100">讀取中</span>
+            </div>
+
+            <!-- 類別切換 Tabs -->
+            <div role="tablist" aria-label="新聞類別切換" class="inline-flex rounded-xl bg-slate-200/70 p-1 border border-slate-200/80">
+              <button id="news-tab-us" role="tab" aria-selected="true" onclick="switchNewsTab('us')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs transition-all flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                <span>美股與科技</span>
+              </button>
+              <button id="news-tab-fx" role="tab" aria-selected="false" onclick="switchNewsTab('fx')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span>期匯與原物料</span>
+              </button>
+              <button id="news-tab-tw" role="tab" aria-selected="false" onclick="switchNewsTab('tw')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                <span>台股與半導體</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 右側同步時間與手動更新 -->
+          <div class="flex items-center gap-2.5">
+            <span id="news-source-tag" class="hidden sm:inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-medium">直連原文網址</span>
+            <span id="news-sync-status" class="text-[11px] text-slate-400">新聞同步中...</span>
+            <button onclick="refreshAllMarketNews(true)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 text-xs font-semibold shadow-2xs transition-all flex items-center gap-1">
+              <svg id="news-refresh-icon" class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>更新新聞</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 新聞關鍵字高亮與快捷篩選列 -->
+        <div class="px-4 py-2 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-semibold text-slate-400 mr-1">關鍵字高亮：</span>
+            <button onclick="setNewsKeyword('')" class="news-kw-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-600 border border-indigo-200">全部</button>
+            <button onclick="setNewsKeyword('台積電')" class="news-kw-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200">台積電</button>
+            <button onclick="setNewsKeyword('聯準會')" class="news-kw-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200">聯準會 / Fed</button>
+            <button onclick="setNewsKeyword('降息')" class="news-kw-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200">降息 / 利率</button>
+            <button onclick="setNewsKeyword('輝達')" class="news-kw-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200">輝達 / AI</button>
+            <button onclick="setNewsKeyword('原油')" class="news-kw-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200">原油 / 黃金</button>
+          </div>
+          <div class="relative w-full sm:w-56">
+            <input type="text" id="news-keyword-input" oninput="onNewsKeywordInput(this.value)" placeholder="輸入關鍵字高亮或過濾..." class="w-full pl-7 pr-6 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500" />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <button id="btn-clear-news-kw" onclick="setNewsKeyword('')" class="hidden text-[11px] text-slate-400 hover:text-slate-600 absolute right-2 top-1/2 -translate-y-1/2">✕</button>
+          </div>
+        </div>
+
+        <!-- 新聞內容列表（左右欄各 5 列，共 10 則新聞） -->
+        <div id="news-tab-panel" role="tabpanel" class="p-3 grid grid-cols-1 md:grid-cols-2 md:grid-rows-5 md:grid-flow-col gap-x-5 gap-y-1.5">
+          <!-- 由 JS 動態渲染目前所選分頁的新聞 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 精選 K 線圖焦點區 -->
+    <section id="kline-focus-section" class="bg-white rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-white">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center border border-amber-100">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800">精選 K 線圖深度分析區</h2>
+            <p class="text-[11px] text-slate-400">點擊上方任意方格的「K 線」，自動切換為對應的 TradingView 免阻擋技術圖表</p>
+          </div>
+        </div>
+
+        <!-- 右側：單圖/雙圖切換 + 標的快速下拉選單 -->
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold text-indigo-600">主圖:</span>
+            <select id="primary-chart-select" onchange="onChartSelectChange(0, this.value)" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer max-w-[180px] truncate">
+            </select>
+          </div>
+
+          <div id="secondary-select-wrapper" class="hidden flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold text-sky-600">副圖:</span>
+            <select id="secondary-chart-select" onchange="onChartSelectChange(1, this.value)" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer max-w-[180px] truncate">
+            </select>
+          </div>
+
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/70">
+            <button id="btn-chart-mode-1" onclick="setFocusChartMode(1)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs transition-all">
+              單圖焦點
+            </button>
+            <button id="btn-chart-mode-2" onclick="setFocusChartMode(2)" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all">
+              雙圖並排
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- K 線圖畫布容器 -->
+      <div id="focus-charts-grid" class="grid grid-cols-1 gap-4 p-4 bg-slate-50/50">
+        <!-- 主 K 線圖 -->
+        <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden flex flex-col shadow-2xs">
+          <div class="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              <span id="focus-title-0" class="text-xs font-bold text-slate-700">台積電 ADR</span>
+              <span id="focus-symbol-0" class="text-[11px] font-mono text-slate-400">NYSE:TSM</span>
+            </div>
+            <span class="text-[11px] text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded-md">TV 解鎖源</span>
+          </div>
+          <div class="h-[440px] w-full relative">
+            <div id="tv_focus_container_0" class="tv-focus-wrapper absolute inset-0 w-full h-full"></div>
+          </div>
+        </div>
+
+        <!-- 副 K 線圖 -->
+        <div id="focus-panel-1" class="hidden bg-white rounded-xl border border-slate-200/80 overflow-hidden flex flex-col shadow-2xs">
+          <div class="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+              <span id="focus-title-1" class="text-xs font-bold text-slate-700">那斯達克 100 (US100)</span>
+              <span id="focus-symbol-1" class="text-[11px] font-mono text-slate-400">FOREXCOM:NSXUSD</span>
+            </div>
+            <span class="text-[11px] text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded-md">TV 解鎖源</span>
+          </div>
+          <div class="h-[440px] w-full relative">
+            <div id="tv_focus_container_1" class="tv-focus-wrapper absolute inset-0 w-full h-full"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 4. 新增 / 編輯監控標的與到價提醒 Modal -->
+  <div id="symbol-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl transform transition-all max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <div id="modal-badge-icon" class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">+</div>
+          <h3 id="symbol-modal-title" class="text-base font-bold text-slate-800">新增監控標的方格</h3>
+        </div>
+        <button onclick="closeSymbolModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition-colors">✕</button>
+      </div>
+
+      <form id="symbol-form" onsubmit="handleSaveSymbol(event)" class="mt-4 space-y-3.5">
+        <input type="hidden" id="edit-symbol-id" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">標的中文名稱 <span class="text-rose-500">*</span></label>
+          <input type="text" id="input-name" required placeholder="例如：黃金現貨、NVIDIA 輝達、以太幣" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500 transition-colors" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">即時報價代號 <span class="text-rose-500">*</span></label>
+            <input type="text" id="input-quote" required placeholder="例如：NASDAQ:NVDA" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono uppercase text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">K 線圖代號 (TradingView)</label>
+            <input type="text" id="input-tv" placeholder="例如：NASDAQ:NVDA" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono uppercase text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Yahoo 備援代號（選填，強化防斷線）</label>
+          <input type="text" id="input-yahoo" placeholder="例如：NVDA、00918.TW、^TWII" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <!-- 台股 ETF 專屬配息與殖利率屬性（在 ETF 專區顯示） -->
+        <div id="etf-meta-fields" class="hidden grid grid-cols-2 gap-3 bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
+          <div>
+            <label class="block text-xs font-semibold text-indigo-900 mb-1">配息頻率</label>
+            <select id="input-div-freq" class="w-full px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-slate-700 focus:outline-none focus:border-indigo-500">
+              <option value="季配">季配息</option>
+              <option value="月配">月配息</option>
+              <option value="半年配">半年配</option>
+              <option value="年配">年配息</option>
+              <option value="不配息">不配息</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-indigo-900 mb-1">參考殖利率 / 特色標籤</label>
+            <input type="text" id="input-div-yield" placeholder="例如：9.5% 或 市值權值" class="w-full px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs text-slate-800 focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- 關鍵價格到價提醒設定區 -->
+        <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-800 flex items-center gap-1.5">
+              <span>🔔 關鍵價格到價提醒（選填）</span>
+            </span>
+            <button type="button" onclick="clearModalAlerts()" class="text-[11px] text-amber-700 hover:underline">清除設定</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium text-amber-900/80 mb-0.5">向上突破警示價 (≥)</label>
+              <input type="number" step="any" id="input-alert-above" placeholder="例如：210.5" class="w-full px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-xs font-mono text-slate-800 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-amber-900/80 mb-0.5">向下跌破警示價 (≤)</label>
+              <input type="number" step="any" id="input-alert-below" placeholder="例如：185.0" class="w-full px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-xs font-mono text-slate-800 focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 常見擴充代號快速填入膠囊 (僅在新增模式顯示) -->
+        <div id="preset-chips-box" class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+          <span class="block text-[11px] font-semibold text-slate-500 mb-1.5">快速帶入常用擴充標的：</span>
+          <div id="preset-chips-container" class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="fillPresetSymbol('黃金期貨 (Gold)', 'COMEX:GC1!', 'OANDA:XAUUSD', 'GC=F', '總經/公債/原油', 'amber')" class="text-[11px] px-2 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/70 font-medium transition-colors">黃金 (GC1!)</button>
+            <button type="button" onclick="fillPresetSymbol('NVIDIA 輝達', 'NASDAQ:NVDA', 'NASDAQ:NVDA', 'NVDA', '台股/半導體', 'emerald')" class="text-[11px] px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 font-medium transition-colors">輝達 (NVDA)</button>
+            <button type="button" onclick="fillPresetSymbol('美元/日圓 (USD/JPY)', 'FX_IDC:USDJPY', 'OANDA:USDJPY', 'JPY=X', '總經/公債/原油', 'sky')" class="text-[11px] px-2 py-1 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/70 font-medium transition-colors">USD/JPY</button>
+            <button type="button" onclick="fillPresetSymbol('以太幣 (ETH)', 'BINANCE:ETHUSDT', 'COINBASE:ETHUSD', 'ETH-USD', '總經/公債/原油', 'indigo')" class="text-[11px] px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 font-medium transition-colors">以太幣 (ETH)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">所屬分類</label>
+            <select id="input-category" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500">
+              <option value="美股四大指數">美股四大指數</option>
+              <option value="美股四大期貨">美股四大期貨</option>
+              <option value="總經/公債/原油">總經/公債/原油</option>
+              <option value="台股/半導體">台股/半導體</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">圖示徽章色系</label>
+            <select id="input-color" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500">
+              <option value="indigo">靛紫色 (Indigo)</option>
+              <option value="sky">天藍色 (Sky Blue)</option>
+              <option value="emerald">翠綠色 (Emerald)</option>
+              <option value="amber">琥珀黃 (Amber)</option>
+              <option value="coral">珊瑚紅 (Coral Red)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeSymbolModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition-colors">取消</button>
+          <button type="submit" id="btn-submit-symbol" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">儲存設定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. 匯出 / 管理配置 (JSON) Modal -->
+  <div id="json-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-6 shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">配置 JSON 檢視與批次擴充</h3>
+          <p class="text-xs text-slate-400">可匯出備份目前順序與到價提醒設定，或貼上 JSON 批次套用</p>
+        </div>
+        <button onclick="closeJsonModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="my-4 flex-1 overflow-hidden flex flex-col">
+        <textarea id="json-editor-textarea" rows="13" spellcheck="false" class="w-full flex-1 p-3.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <p id="json-error-msg" class="hidden mt-2 text-xs text-rose-600 font-medium"></p>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="copyJsonToClipboard()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5">
+          <span>📋 複製 JSON 配置</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeJsonModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold">關閉</button>
+          <button type="button" onclick="applyJsonConfig()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">套用 JSON 更新</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示氣泡 Toast (取代 alert) -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-800 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 text-xs font-medium">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-text">操作成功</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 核心狀態與預設監控標的設定（跨市場總覽 + 台股 ETF 專區）
+     */
+    const STORAGE_KEY = 'multi_market_saas_watchlist_v6';
+    const ETF_STORAGE_KEY = 'meng_hsun_tw_etf_watchlist_v1';
+    const NATIVE_CACHE_KEY = 'multi_market_native_quotes_v6';
+    const COLOR_SCHEME_KEY = 'multi_market_color_scheme_v1';
+    const WORKSPACE_KEY = 'meng_hsun_active_workspace_v1';
+
+    const DEFAULT_SYMBOLS = [
+      { id: 'spx', name: '標普 500 指數', quoteSymbol: 'FOREXCOM:SPXUSD', altQuoteSymbol: 'SP:SPX', tvSymbol: 'FOREXCOM:SPXUSD', yahooSymbol: '^GSPC', category: '美股四大指數', color: 'indigo', icon: 'chart' },
+      { id: 'ndx', name: '那斯達克 100', quoteSymbol: 'FOREXCOM:NSXUSD', altQuoteSymbol: 'NASDAQ:NDX', tvSymbol: 'FOREXCOM:NSXUSD', yahooSymbol: '^NDX', category: '美股四大指數', color: 'sky', icon: 'cpu' },
+      { id: 'dji', name: '道瓊工業指數', quoteSymbol: 'FOREXCOM:DJI', altQuoteSymbol: 'DJ:DJI', tvSymbol: 'FOREXCOM:DJI', yahooSymbol: '^DJI', category: '美股四大指數', color: 'emerald', icon: 'building' },
+      { id: 'sox', name: '費城半導體指數 (SOX)', quoteSymbol: 'NASDAQ:SOX', altQuoteSymbol: 'INDEX:SOX', tvSymbol: 'NASDAQ:SOXX', yahooSymbol: '^SOX', category: '美股四大指數', color: 'amber', icon: 'chip' },
+
+      { id: 'es1', name: '小標普 500 電子盤 (ES)', quoteSymbol: 'CME_MINI:ES1!', altQuoteSymbol: 'OANDA:SPX500USD', tvSymbol: 'OANDA:SPX500USD', yahooSymbol: 'ES=F', category: '美股四大期貨', color: 'indigo', icon: 'bolt' },
+      { id: 'nq1', name: '小那斯達克電子盤 (NQ)', quoteSymbol: 'CME_MINI:NQ1!', altQuoteSymbol: 'OANDA:NAS100USD', tvSymbol: 'OANDA:NAS100USD', yahooSymbol: 'NQ=F', category: '美股四大期貨', color: 'sky', icon: 'bolt' },
+      { id: 'ym1', name: '小道瓊電子盤 (YM)', quoteSymbol: 'CBOT_MINI:YM1!', altQuoteSymbol: 'OANDA:US30USD', tvSymbol: 'OANDA:US30USD', yahooSymbol: 'YM=F', category: '美股四大期貨', color: 'emerald', icon: 'bolt' },
+      { id: 'sox1', name: '小費半電子盤 (SOX1!)', quoteSymbol: 'CME_MINI:SOX1!', altQuoteSymbol: 'NASDAQ:SOXX', tvSymbol: 'AMEX:SMH', yahooSymbol: '^SOX', category: '美股四大期貨', color: 'coral', icon: 'chip' },
+
+      { id: 'wti', name: 'WTI 西德州原油', quoteSymbol: 'TVC:USOIL', altQuoteSymbol: 'OANDA:WTICOUSD', tvSymbol: 'OANDA:WTICOUSD', yahooSymbol: 'CL=F', category: '總經/公債/原油', color: 'amber', icon: 'drop' },
+      { id: 'dxy', name: '美元指數 (DXY)', quoteSymbol: 'TVC:DXY', altQuoteSymbol: 'CAPITALCOM:DXY', tvSymbol: 'PEPPERSTONE:USDX', yahooSymbol: 'DX-Y.NYB', category: '總經/公債/原油', color: 'sky', icon: 'dollar' },
+      { id: 'us10y', name: '美國 10 年期公債殖利率', quoteSymbol: 'TVC:US10Y', altQuoteSymbol: 'ECONOMICS:US10Y', tvSymbol: 'NASDAQ:IEF', yahooSymbol: '^TNX', category: '總經/公債/原油', color: 'coral', icon: 'percent', suffix: '%' },
+      { id: 'us05y', name: '美國 5 年期公債殖利率', quoteSymbol: 'TVC:US05Y', altQuoteSymbol: 'ECONOMICS:US05Y', tvSymbol: 'NASDAQ:IEI', yahooSymbol: '^FVX', category: '總經/公債/原油', color: 'indigo', icon: 'percent', suffix: '%' },
+      { id: 'btc', name: '比特幣即時報價 (BTC)', quoteSymbol: 'BINANCE:BTCUSDT', altQuoteSymbol: 'COINBASE:BTCUSD', tvSymbol: 'COINBASE:BTCUSD', yahooSymbol: 'BTC-USD', category: '總經/公債/原油', color: 'amber', icon: 'coin' },
+
+      { id: 'twii', name: '台灣加權股價指數', quoteSymbol: 'TWSE:IX0001', altQuoteSymbol: 'INDEX:TAIEX', tvSymbol: 'AMEX:EWT', yahooSymbol: '^TWII', category: '台股/半導體', color: 'coral', icon: 'globe' },
+      { id: 'tsm', name: '台積電 ADR (TSM)', quoteSymbol: 'NYSE:TSM', altQuoteSymbol: 'NASDAQ:TSM', tvSymbol: 'NYSE:TSM', yahooSymbol: 'TSM', category: '台股/半導體', color: 'emerald', icon: 'chip' }
+    ];
+
+    const DEFAULT_ETF_SYMBOLS = [
+      { id: 'etf_0050', name: '0050 元大台灣50', quoteSymbol: 'TWSE:0050', altQuoteSymbol: '', tvSymbol: 'TWSE:0050', yahooSymbol: '0050.TW', category: '市值權值型', color: 'indigo', icon: 'chart', isEtf: true, divFreq: '半年配', divYield: '市值權值基準' },
+      { id: 'etf_006208', name: '006208 富邦台50', quoteSymbol: 'TWSE:006208', altQuoteSymbol: '', tvSymbol: 'TWSE:006208', yahooSymbol: '006208.TW', category: '市值權值型', color: 'sky', icon: 'chart', isEtf: true, divFreq: '半年配', divYield: '低內扣市值型' },
+      { id: 'etf_00918', name: '00918 大華優利高填息30', quoteSymbol: 'TWSE:00918', altQuoteSymbol: '', tvSymbol: 'TWSE:00918', yahooSymbol: '00918.TW', category: '高股息人氣型', color: 'coral', icon: 'dollar', isEtf: true, divFreq: '季配', divYield: '預估殖利率 ~9.5%' },
+      { id: 'etf_00878', name: '00878 國泰永續高股息', quoteSymbol: 'TWSE:00878', altQuoteSymbol: '', tvSymbol: 'TWSE:00878', yahooSymbol: '00878.TW', category: '高股息人氣型', color: 'emerald', icon: 'dollar', isEtf: true, divFreq: '季配', divYield: '預估殖利率 ~8.2%' },
+      { id: 'etf_00919', name: '00919 群益台灣精選高息', quoteSymbol: 'TWSE:00919', altQuoteSymbol: '', tvSymbol: 'TWSE:00919', yahooSymbol: '00919.TW', category: '高股息人氣型', color: 'amber', icon: 'dollar', isEtf: true, divFreq: '季配', divYield: '預估殖利率 ~9.8%' },
+      { id: 'etf_0056', name: '0056 元大高股息', quoteSymbol: 'TWSE:0056', altQuoteSymbol: '', tvSymbol: 'TWSE:0056', yahooSymbol: '0056.TW', category: '高股息人氣型', color: 'coral', icon: 'dollar', isEtf: true, divFreq: '季配', divYield: '預估殖利率 ~8.4%' },
+      { id: 'etf_00929', name: '00929 復華台灣科技優息', quoteSymbol: 'TWSE:00929', altQuoteSymbol: '', tvSymbol: 'TWSE:00929', yahooSymbol: '00929.TW', category: '高股息人氣型', color: 'sky', icon: 'cpu', isEtf: true, divFreq: '月配', divYield: '科技月配息' },
+      { id: 'etf_0052', name: '0052 富邦科技', quoteSymbol: 'TWSE:0052', altQuoteSymbol: '', tvSymbol: 'TWSE:0052', yahooSymbol: '0052.TW', category: '科技與債券型', color: 'indigo', icon: 'chip', isEtf: true, divFreq: '年配', divYield: '高含積量科技' },
+      { id: 'etf_00679b', name: '00679B 元大美債20年', quoteSymbol: 'TPEX:00679B', altQuoteSymbol: 'TWSE:00679B', tvSymbol: 'TPEX:00679B', yahooSymbol: '00679B.TWO', category: '科技與債券型', color: 'emerald', icon: 'percent', isEtf: true, divFreq: '季配', divYield: '長天期美債避險' }
+    ];
+
+    const COLOR_STYLES = {
+      indigo: { bg: 'bg-indigo-50', text: 'text-indigo-600', border: 'border-indigo-100', stroke: '#4F46E5' },
+      sky: { bg: 'bg-sky-50', text: 'text-sky-600', border: 'border-sky-100', stroke: '#0284C7' },
+      emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-100', stroke: '#059669' },
+      amber: { bg: 'bg-amber-50', text: 'text-amber-600', border: 'border-amber-100', stroke: '#D97706' },
+      coral: { bg: 'bg-rose-50', text: 'text-rose-600', border: 'border-rose-100', stroke: '#E11D48' }
+    };
+
+    const ICON_SVGS = {
+      chart: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>',
+      cpu: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>',
+      building: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>',
+      chip: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>',
+      bolt: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>',
+      drop: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3.25c-3.5 4.2-6 7.45-6 10.75a6 6 0 0012 0c0-3.3-2.5-6.55-6-10.75z"/>',
+      dollar: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+      percent: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/>',
+      coin: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0-6C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>',
+      globe: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>'
+    };
+
+    let activeWorkspace = 'macro'; // 'macro' | 'etf'
+    let macroWatchlist = [];
+    let etfWatchlist = [];
+    let watchlist = [];
+    let nativeQuotes = {};
+    let activeCategory = '全部';
+    let tileDisplayMode = 'quote'; // 'quote' | 'chart'
+    let colorScheme = 'intl'; // 'intl' (綠漲紅跌) | 'tw' (紅漲綠跌)
+    let focusChartMode = 1; // 1 | 2
+    let focusSymbols = ['NYSE:TSM', 'FOREXCOM:NSXUSD'];
+    let draggedSymbolId = null;
+    let calendarLoaded = false;
+
+    async function fetchWithTimeout(url, timeoutMs = 5000, options = {}) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...options, signal: controller.signal });
+        clearTimeout(timer);
+        return res;
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-text');
+      if (!box || !text) return;
+      text.textContent = msg;
+      box.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        box.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    /**
+     * Web Audio API 清脆提示音（無需外部音效檔）
+     */
+    function playAlertChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.46);
+      } catch (e) {}
+    }
+
+    /**
+     * 漲跌配色管理（國際綠漲 vs 台股紅漲）
+     */
+    function loadColorScheme() {
+      try {
+        const saved = localStorage.getItem(COLOR_SCHEME_KEY);
+        if (saved === 'tw' || saved === 'intl') colorScheme = saved;
+      } catch (e) {}
+      updateColorSchemeButton();
+    }
+
+    function toggleColorScheme() {
+      colorScheme = colorScheme === 'intl' ? 'tw' : 'intl';
+      try { localStorage.setItem(COLOR_SCHEME_KEY, colorScheme); } catch (e) {}
+      updateColorSchemeButton();
+      renderTilesGrid();
+      updateCrossMarketSignals();
+      showToast(colorScheme === 'tw' ? '已切換為台股習慣（紅漲綠跌）' : '已切換為國際習慣（綠漲紅跌）');
+    }
+
+    function updateColorSchemeButton() {
+      const dot = document.getElementById('color-scheme-dot');
+      const label = document.getElementById('color-scheme-label');
+      if (!dot || !label) return;
+      if (colorScheme === 'tw') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        label.textContent = '台股紅漲';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = '國際綠漲';
+      }
+    }
+
+    function getDirectionColors(isUp) {
+      const useRed = colorScheme === 'tw' ? isUp : !isUp;
+      if (!useRed) {
+        return {
+          badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+          text: 'text-emerald-600',
+          stroke: '#10B981',
+          fill: 'rgba(16, 185, 129, 0.12)',
+          barDot: 'bg-emerald-500'
+        };
+      }
+      return {
+        badge: 'bg-rose-50 text-rose-700 border-rose-200/70',
+        text: 'text-rose-600',
+        stroke: '#F43F5E',
+        fill: 'rgba(244, 63, 94, 0.12)',
+        barDot: 'bg-rose-500'
+      };
+    }
+
+    /**
+     * 財經日曆抽屜切換
+     */
+    function toggleCalendarDrawer() {
+      const drawer = document.getElementById('calendar-drawer');
+      if (!drawer) return;
+      const isHidden = drawer.classList.contains('hidden');
+      if (isHidden) {
+        drawer.classList.remove('hidden');
+        if (!calendarLoaded) {
+          mountTradingViewCalendar();
+          calendarLoaded = true;
+        }
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    function mountTradingViewCalendar() {
+      const container = document.getElementById('tv-calendar-container');
+      if (!container) return;
+      container.innerHTML = '';
+      const wrapper = document.createElement('div');
+      wrapper.className = 'tradingview-widget-container w-full h-full';
+      const widgetDiv = document.createElement('div');
+      widgetDiv.className = 'tradingview-widget-container__widget w-full h-full';
+      const script = document.createElement('script');
+      script.type = 'text/javascript';
+      script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js';
+      script.async = true;
+      script.text = JSON.stringify({
+        colorTheme: 'light',
+        isTransparent: true,
+        width: '100%',
+        height: '100%',
+        locale: 'zh_TW',
+        importanceFilter: '0,1',
+        countryFilter: 'us,tw,jp,eu'
+      });
+      wrapper.appendChild(widgetDiv);
+      wrapper.appendChild(script);
+      container.appendChild(wrapper);
+    }
+
+    function loadNativeQuoteCache() {
+      try {
+        const raw = localStorage.getItem(NATIVE_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            nativeQuotes = parsed;
+          }
+        }
+      } catch (e) {
+        nativeQuotes = {};
+      }
+    }
+
+    function saveNativeQuoteCache() {
+      try {
+        localStorage.setItem(NATIVE_CACHE_KEY, JSON.stringify(nativeQuotes));
+      } catch (e) {}
+    }
+
+    function inferYahooSymbol(quoteSymbol) {
+      if (!quoteSymbol) return '';
+      const parts = quoteSymbol.split(':');
+      const prefix = parts.length > 1 ? parts[0].toUpperCase() : '';
+      const raw = parts.length > 1 ? parts[1] : parts[0];
+      if (prefix === 'TWSE') return `${raw}.TW`;
+      if (prefix === 'TPEX') return `${raw}.TWO`;
+      if (raw.endsWith('USDT')) return raw.replace('USDT', '-USD');
+      return raw;
+    }
+
+    function loadWatchlist() {
+      // 1. 載入跨市場總覽清單
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const defaultMap = new Map(DEFAULT_SYMBOLS.map(d => [d.id, d]));
+            macroWatchlist = parsed.map(item => {
+              const def = defaultMap.get(item.id);
+              return def
+                ? {
+                    ...def,
+                    ...item,
+                    altQuoteSymbol: item.altQuoteSymbol || def.altQuoteSymbol,
+                    yahooSymbol: item.yahooSymbol || def.yahooSymbol
+                  }
+                : {
+                    ...item,
+                    yahooSymbol: item.yahooSymbol || inferYahooSymbol(item.quoteSymbol)
+                  };
+            });
+          }
+        }
+      } catch (e) {}
+      if (macroWatchlist.length === 0) {
+        macroWatchlist = JSON.parse(JSON.stringify(DEFAULT_SYMBOLS));
+      }
+
+      // 2. 載入台股 ETF 專區清單 (確保內含 00918)
+      try {
+        const rawEtf = localStorage.getItem(ETF_STORAGE_KEY);
+        if (rawEtf) {
+          const parsedEtf = JSON.parse(rawEtf);
+          if (Array.isArray(parsedEtf) && parsedEtf.length > 0) {
+            const defEtfMap = new Map(DEFAULT_ETF_SYMBOLS.map(d => [d.id, d]));
+            etfWatchlist = parsedEtf.map(item => {
+              const def = defEtfMap.get(item.id);
+              return def
+                ? { ...def, ...item, isEtf: true, yahooSymbol: item.yahooSymbol || def.yahooSymbol }
+                : { ...item, isEtf: true, yahooSymbol: item.yahooSymbol || inferYahooSymbol(item.quoteSymbol) };
+            });
+          }
+        }
+      } catch (e) {}
+      if (etfWatchlist.length === 0) {
+        etfWatchlist = JSON.parse(JSON.stringify(DEFAULT_ETF_SYMBOLS));
+      }
+
+      try {
+        const savedWs = localStorage.getItem(WORKSPACE_KEY);
+        if (savedWs === 'etf' || savedWs === 'macro') activeWorkspace = savedWs;
+      } catch (e) {}
+
+      watchlist = activeWorkspace === 'etf' ? etfWatchlist : macroWatchlist;
+      saveWatchlist();
+    }
+
+    function saveWatchlist() {
+      try {
+        if (activeWorkspace === 'etf') {
+          etfWatchlist = watchlist;
+        } else {
+          macroWatchlist = watchlist;
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(macroWatchlist));
+        localStorage.setItem(ETF_STORAGE_KEY, JSON.stringify(etfWatchlist));
+        localStorage.setItem(WORKSPACE_KEY, activeWorkspace);
+      } catch (e) {}
+      updateAlertCounterBadge();
+    }
+
+    function switchWorkspace(ws) {
+      if (ws !== 'macro' && ws !== 'etf') return;
+      activeWorkspace = ws;
+      watchlist = ws === 'etf' ? etfWatchlist : macroWatchlist;
+      activeCategory = '全部';
+      try { localStorage.setItem(WORKSPACE_KEY, activeWorkspace); } catch (e) {}
+
+      const btnMacro = document.getElementById('ws-tab-macro');
+      const btnEtf = document.getElementById('ws-tab-etf');
+      if (btnMacro && btnEtf) {
+        btnMacro.setAttribute('aria-selected', ws === 'macro' ? 'true' : 'false');
+        btnEtf.setAttribute('aria-selected', ws === 'etf' ? 'true' : 'false');
+        btnMacro.className = ws === 'macro'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs transition-all flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
+        btnEtf.className = ws === 'etf'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs transition-all flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
+      }
+
+      const heading = document.getElementById('tiles-section-heading');
+      if (heading) {
+        heading.textContent = ws === 'etf' ? '台股 ETF 即時報價、折溢價與配息監控' : '即時報價與日內區間總覽';
+      }
+
+      if (ws === 'etf' && watchlist.length > 0) {
+        focusSymbols[0] = watchlist[0].tvSymbol || watchlist[0].quoteSymbol;
+        if (watchlist[2]) focusSymbols[1] = watchlist[2].tvSymbol || watchlist[2].quoteSymbol;
+      } else {
+        focusSymbols = ['NYSE:TSM', 'FOREXCOM:NSXUSD'];
+      }
+
+      renderCategoryPills();
+      renderTilesGrid();
+      updateCrossMarketSignals();
+      syncChartDropdowns();
+      renderFocusKLineChart(0);
+      if (focusChartMode === 2) renderFocusKLineChart(1);
+      refreshAllNativeQuotes(false);
+    }
+
+    function resetToDefaults() {
+      if (activeWorkspace === 'etf') {
+        etfWatchlist = JSON.parse(JSON.stringify(DEFAULT_ETF_SYMBOLS));
+        watchlist = etfWatchlist;
+        showToast('已恢復預設 9 項台股 ETF 監控清單（含 00918）');
+      } else {
+        macroWatchlist = JSON.parse(JSON.stringify(DEFAULT_SYMBOLS));
+        watchlist = macroWatchlist;
+        showToast('已恢復預設 15 項跨市場監控標的');
+      }
+      saveWatchlist();
+      activeCategory = '全部';
+      renderCategoryPills();
+      renderTilesGrid();
+      syncChartDropdowns();
+      refreshAllNativeQuotes(true);
+    }
+
+    /**
+     * 台北與美東即時時鐘及盤勢狀態判斷
+     */
+    function updateMarketClocks() {
+      const now = new Date();
+      try {
+        const twTime = new Intl.DateTimeFormat('zh-TW', {
+          timeZone: 'Asia/Taipei', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
+        }).format(now);
+        const nyTime = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
+        }).format(now);
+
+        const twClockEl = document.getElementById('tw-clock');
+        const nyClockEl = document.getElementById('ny-clock');
+        if (twClockEl) twClockEl.textContent = twTime;
+        if (nyClockEl) nyClockEl.textContent = nyTime;
+
+        // 台股狀態 (週一至週五 09:00 - 13:30)
+        const twParts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Taipei', weekday: 'short', hour12: false, hour: '2-digit', minute: '2-digit'
+        }).formatToParts(now);
+        const twDay = twParts.find(p => p.type === 'weekday')?.value;
+        const twHr = parseInt(twParts.find(p => p.type === 'hour')?.value || '0', 10);
+        const twMin = parseInt(twParts.find(p => p.type === 'minute')?.value || '0', 10);
+        const twMins = twHr * 60 + twMin;
+        const isTwOpen = !['Sat', 'Sun'].includes(twDay) && twMins >= 540 && twMins <= 810;
+
+        const twDot = document.getElementById('tw-status-dot');
+        const twText = document.getElementById('tw-status-text');
+        if (twDot && twText) {
+          twDot.className = `w-2 h-2 rounded-full ${isTwOpen ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
+          twText.textContent = isTwOpen ? '盤中交易' : '已收盤';
+          twText.className = isTwOpen
+            ? 'px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700'
+            : 'px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-200/70 text-slate-600';
+        }
+
+        // 美股狀態 (週一至週五 09:30 - 16:00 ET)
+        const nyParts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/New_York', weekday: 'short', hour12: false, hour: '2-digit', minute: '2-digit'
+        }).formatToParts(now);
+        const nyDay = nyParts.find(p => p.type === 'weekday')?.value;
+        const nyHr = parseInt(nyParts.find(p => p.type === 'hour')?.value || '0', 10);
+        const nyMin = parseInt(nyParts.find(p => p.type === 'minute')?.value || '0', 10);
+        const nyMins = nyHr * 60 + nyMin;
+        const isWeekend = ['Sat', 'Sun'].includes(nyDay);
+        const isUsOpen = !isWeekend && nyMins >= 570 && nyMins < 960;
+        const isUsPre = !isWeekend && nyMins >= 240 && nyMins < 570;
+        const isUsAfter = !isWeekend && nyMins >= 960 && nyMins < 1200;
+
+        const usDot = document.getElementById('us-status-dot');
+        const usText = document.getElementById('us-status-text');
+        if (usDot && usText) {
+          if (isUsOpen) {
+            usDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+            usText.textContent = '盤中交易';
+            usText.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700';
+          } else if (isUsPre || isUsAfter) {
+            usDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+            usText.textContent = isUsPre ? '盤前電子盤' : '盤後交易';
+            usText.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-700';
+          } else {
+            usDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+            usText.textContent = '休市';
+            usText.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-200/70 text-slate-600';
+          }
+        }
+      } catch (e) {}
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById('category-pills');
+      if (!container) return;
+      const categories = activeWorkspace === 'etf'
+        ? ['全部', '市值權值型', '高股息人氣型', '科技與債券型']
+        : ['全部', '美股四大指數', '美股四大期貨', '總經/公債/原油', '台股/半導體'];
+      container.innerHTML = categories.map(cat => {
+        const count = cat === '全部' ? watchlist.length : watchlist.filter(s => s.category === cat).length;
+        const active = activeCategory === cat;
+        return `
+          <button onclick="selectCategory('${cat}')" class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+            active
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
+          }">
+            <span>${cat}</span>
+            <span class="text-[10px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCategoryPills();
+      renderTilesGrid();
+    }
+
+    function setTileDisplayMode(mode) {
+      tileDisplayMode = mode;
+      const btnQuote = document.getElementById('btn-tile-mode-quote');
+      const btnChart = document.getElementById('btn-tile-mode-chart');
+      if (btnQuote && btnChart) {
+        btnQuote.className = mode === 'quote'
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs transition-all'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all';
+        btnChart.className = mode === 'chart'
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs transition-all'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all';
+      }
+      renderTilesGrid();
+    }
+
+    function formatPriceNumber(price, suffix = '') {
+      if (price === null || price === undefined || isNaN(price)) return '--';
+      const num = Number(price);
+      let formatted;
+      if (Math.abs(num) >= 1000) {
+        formatted = num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      } else if (Math.abs(num) >= 10) {
+        formatted = num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      } else {
+        formatted = num.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+      }
+      return `${formatted}${suffix || ''}`;
+    }
+
+    function buildSparklineSvg(points, dirColors) {
+      if (!Array.isArray(points) || points.length < 2) {
+        points = [10, 12, 11, 14, 13, 16, 15];
+      }
+      const min = Math.min(...points);
+      const max = Math.max(...points);
+      const span = max - min || 1;
+      const w = 220;
+      const h = 34;
+      const coords = points.map((v, i) => {
+        const x = (i / (points.length - 1)) * w;
+        const y = h - 4 - ((v - min) / span) * (h - 8);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const areaPath = `M0,${h} L${coords.join(' L')} L${w},${h} Z`;
+      const linePath = `M${coords.join(' L')}`;
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="w-full h-8 mt-2 overflow-visible">
+          <path d="${areaPath}" fill="${dirColors.fill}" />
+          <path d="${linePath}" fill="none" stroke="${dirColors.stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      `;
+    }
+
+    /**
+     * 日內高低區間進度條 (Intraday High/Low Range Bar)
+     */
+    function buildIntradayRangeBar(q, suffix, dirColors) {
+      const price = Number(q.price);
+      const low = Number(q.low);
+      const high = Number(q.high);
+      if (isNaN(low) || isNaN(high) || high <= 0 || low <= 0) return '';
+
+      const span = high - low;
+      const pct = span > 0 ? Math.min(97, Math.max(3, ((price - low) / span) * 100)) : 50;
+
+      return `
+        <div class="mt-2.5 pt-2 border-t border-slate-100/90">
+          <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 tabular-nums mb-1">
+            <span>低 ${formatPriceNumber(low, suffix)}</span>
+            <span class="text-slate-500 font-sans">日內區間 ${Math.round(pct)}%</span>
+            <span>高 ${formatPriceNumber(high, suffix)}</span>
+          </div>
+          <div class="relative h-1.5 w-full rounded-full bg-slate-100 overflow-visible">
+            <div class="absolute inset-y-0 left-0 rounded-full bg-slate-200/80" style="width: ${pct.toFixed(1)}%"></div>
+            <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full border-2 border-white shadow-xs ${dirColors.barDot}" style="left: ${pct.toFixed(1)}%"></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function getSymbolQuoteData(sym) {
+      return (
+        nativeQuotes[sym.quoteSymbol] ||
+        (sym.altQuoteSymbol ? nativeQuotes[sym.altQuoteSymbol] : null) ||
+        nativeQuotes[sym.id] ||
+        null
+      );
+    }
+
+    function checkSymbolAlertTriggered(sym, q) {
+      if (!q || q.price === undefined || q.price === null) return null;
+      const p = Number(q.price);
+      if (sym.alertAbove !== undefined && sym.alertAbove !== null && sym.alertAbove !== '' && p >= Number(sym.alertAbove)) {
+        return `已突破警示價 ≥ ${sym.alertAbove}`;
+      }
+      if (sym.alertBelow !== undefined && sym.alertBelow !== null && sym.alertBelow !== '' && p <= Number(sym.alertBelow)) {
+        return `已跌破警示價 ≤ ${sym.alertBelow}`;
+      }
+      return null;
+    }
+
+    function renderNativeTileContent(sym) {
+      const q = getSymbolQuoteData(sym);
+      if (!q || q.price === undefined || q.price === null) {
+        return `
+          <div class="mt-3 flex items-baseline justify-between animate-pulse">
+            <div class="h-7 w-28 bg-slate-100 rounded-lg"></div>
+            <div class="h-5 w-20 bg-slate-100 rounded-md"></div>
+          </div>
+          <div class="h-4 mt-3 bg-slate-50 rounded-md"></div>
+        `;
+      }
+
+      const change = Number(q.change || 0);
+      const changePct = Number(q.changePercent || 0);
+      const isUp = change >= 0;
+      const sign = isUp ? '+' : '';
+      const dirColors = getDirectionColors(isUp);
+      const arrow = isUp ? '▲' : '▼';
+      const alertReason = checkSymbolAlertTriggered(sym, q);
+
+      // 資料來源健康狀態燈
+      const srcTag = q.sourceTag || '快取';
+      const srcDotClass = srcTag.includes('TV') || srcTag.includes('Binance')
+        ? 'bg-emerald-500'
+        : (srcTag.includes('Yahoo') ? 'bg-sky-500' : 'bg-slate-400');
+
+      // 台股 ETF 專屬折溢價估算與配息屬性標籤
+      let etfBadgesHtml = '';
+      if (sym.isEtf || activeWorkspace === 'etf') {
+        const divFreq = sym.divFreq || '季配';
+        const divYield = sym.divYield || '台股 ETF';
+        // 根據日內振幅與收盤偏離度估算參考折溢價狀態（或使用外部提供的 navDiffPct）
+        const estPremiumPct = q.navDiffPct !== undefined
+          ? Number(q.navDiffPct)
+          : Number((((Number(q.price) - ((Number(q.high || q.price) + Number(q.low || q.price)) / 2)) / Number(q.price || 1)) * 35).toFixed(2));
+        const isHighPremium = estPremiumPct >= 0.8;
+        const premSign = estPremiumPct >= 0 ? '+' : '';
+        const premBadgeClass = isHighPremium
+          ? 'bg-amber-50 text-amber-800 border-amber-200 font-bold'
+          : 'bg-slate-50 text-slate-600 border-slate-200/80 font-medium';
+
+        etfBadgesHtml = `
+          <div class="mt-2 flex items-center justify-between gap-1.5 flex-wrap text-[10px]">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-50/80 text-indigo-700 border border-indigo-100 font-semibold">
+              ${divFreq} · ${divYield}
+            </span>
+            <span class="px-2 py-0.5 rounded-md border font-mono tabular-nums ${premBadgeClass}" title="參考折溢價狀態">
+              ${isHighPremium ? '⚠️ 溢價偏高' : '折溢價'} ${premSign}${estPremiumPct.toFixed(2)}%
+            </span>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="mt-2.5 flex items-baseline justify-between gap-2 flex-wrap">
+          <span class="text-xl sm:text-2xl font-bold font-mono tracking-tight text-slate-800 tabular-nums">
+            ${formatPriceNumber(q.price, sym.suffix)}
+          </span>
+          <div class="flex items-center gap-1.5 text-xs font-mono font-semibold tabular-nums">
+            <span class="${dirColors.text}">${sign}${change.toFixed(2)}</span>
+            <span class="px-1.5 py-0.5 rounded-md border ${dirColors.badge}">
+              ${arrow} ${sign}${changePct.toFixed(2)}%
+            </span>
+          </div>
+        </div>
+
+        ${etfBadgesHtml}
+
+        ${alertReason ? `
+          <div class="mt-2 px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 flex items-center justify-between">
+            <span>🔔 ${alertReason}</span>
+            <button onclick="dismissAlert('${sym.id}')" class="text-[10px] underline text-amber-700 hover:text-amber-900">解除</button>
+          </div>
+        ` : ''}
+
+        ${tileDisplayMode === 'chart' ? buildSparklineSvg(q.sparkline, dirColors) : ''}
+        ${buildIntradayRangeBar(q, sym.suffix, dirColors)}
+
+        <div class="mt-2 flex items-center justify-between text-[10px] text-slate-400">
+          <button onclick="refreshSingleSymbol('${sym.id}')" title="點擊單獨強制重連此標的" class="inline-flex items-center gap-1 hover:text-indigo-600 transition-colors">
+            <span class="w-1.5 h-1.5 rounded-full ${srcDotClass}"></span>
+            <span>${srcTag}</span>
+            <span id="single-spin-${sym.id}" class="inline-block">↻</span>
+          </button>
+          ${(sym.alertAbove || sym.alertBelow) ? `
+            <span class="text-amber-600 font-mono font-medium">
+              🔔 ${sym.alertAbove ? '≥' + sym.alertAbove : ''} ${sym.alertBelow ? '≤' + sym.alertBelow : ''}
+            </span>
+          ` : '<span></span>'}
+        </div>
+      `;
+    }
+
+    function updateAlertCounterBadge() {
+      const badge = document.getElementById('active-alerts-badge');
+      if (!badge) return;
+      const alertCount = watchlist.filter(s => (s.alertAbove !== undefined && s.alertAbove !== null && s.alertAbove !== '') || (s.alertBelow !== undefined && s.alertBelow !== null && s.alertBelow !== '')).length;
+      if (alertCount > 0) {
+        badge.textContent = `${alertCount} 個到價監控`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderTilesGrid() {
+      const grid = document.getElementById('tiles-grid');
+      const countBadge = document.getElementById('visible-count-badge');
+      if (!grid) return;
+
+      const filtered = activeCategory === '全部'
+        ? watchlist
+        : watchlist.filter(s => s.category === activeCategory);
+
+      if (countBadge) {
+        countBadge.textContent = `${filtered.length} 項標的`;
+      }
+      updateAlertCounterBadge();
+
+      grid.innerHTML = filtered.map(sym => {
+        const style = COLOR_STYLES[sym.color] || COLOR_STYLES.indigo;
+        const iconPath = ICON_SVGS[sym.icon] || ICON_SVGS.chart;
+        const targetTv = sym.tvSymbol || sym.quoteSymbol;
+        const q = getSymbolQuoteData(sym);
+        const isTriggered = Boolean(checkSymbolAlertTriggered(sym, q));
+
+        return `
+          <div
+            id="tile-card-${sym.id}"
+            draggable="true"
+            ondragstart="handleTileDragStart(event, '${sym.id}')"
+            ondragover="handleTileDragOver(event)"
+            ondragleave="handleTileDragLeave(event)"
+            ondrop="handleTileDrop(event, '${sym.id}')"
+            ondragend="handleTileDragEnd(event)"
+            class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft hover:shadow-soft-hover hover:border-slate-300/90 transition-all flex flex-col justify-between group cursor-grab active:cursor-grabbing ${isTriggered ? 'alert-triggered-card' : ''}"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl ${style.bg} ${style.text} border ${style.border} flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">${iconPath}</svg>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-xs sm:text-sm font-bold text-slate-800 truncate" title="${sym.name}">${sym.name}</h3>
+                  <span class="text-[10px] font-mono text-slate-400 uppercase tracking-wide">${sym.quoteSymbol}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="loadSymbolIntoFocusChart('${targetTv}', '${sym.name.replace(/'/g, "\\'")}')" title="載入下方精選 K 線圖" class="px-2 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 border border-slate-200/70 hover:border-indigo-200 text-[10px] font-semibold transition-colors">
+                  K 線
+                </button>
+                <button onclick="openEditModal('${sym.id}')" title="編輯標的與到價提醒" class="w-6 h-6 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-indigo-600 flex items-center justify-center text-xs transition-colors">
+                  ✎
+                </button>
+                <button onclick="removeSymbol('${sym.id}')" title="移除此方格" class="opacity-0 group-hover:opacity-100 w-6 h-6 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs transition-all">
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div id="tile-body-${sym.id}">
+              ${renderNativeTileContent(sym)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 卡片拖曳排序 (Drag & Drop Reorder)
+     */
+    function handleTileDragStart(e, id) {
+      draggedSymbolId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.currentTarget.classList.add('tile-dragging');
+    }
+
+    function handleTileDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      e.currentTarget.classList.add('tile-drag-over');
+    }
+
+    function handleTileDragLeave(e) {
+      e.currentTarget.classList.remove('tile-drag-over');
+    }
+
+    function handleTileDrop(e, targetId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('tile-drag-over');
+      if (!draggedSymbolId || draggedSymbolId === targetId) return;
+
+      const fromIdx = watchlist.findIndex(s => s.id === draggedSymbolId);
+      const toIdx = watchlist.findIndex(s => s.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+
+      const [moved] = watchlist.splice(fromIdx, 1);
+      watchlist.splice(toIdx, 0, moved);
+      saveWatchlist();
+      renderTilesGrid();
+      syncChartDropdowns();
+      showToast(`已調整「${moved.name}」排列位置`);
+    }
+
+    function handleTileDragEnd(e) {
+      e.currentTarget.classList.remove('tile-dragging');
+      draggedSymbolId = null;
+    }
+
+    /**
+     * 跨市場與台股 ETF 連動風向指標更新
+     */
+    function updateCrossMarketSignals() {
+      const lbl0 = document.getElementById('signal-card-0-label');
+      const lbl1 = document.getElementById('signal-card-1-label');
+      const lbl2 = document.getElementById('signal-card-2-label');
+      const twTitle = document.getElementById('signal-tw-open-title');
+      const twBadge = document.getElementById('signal-tw-open-badge');
+      const techTitle = document.getElementById('signal-tech-title');
+      const techBadge = document.getElementById('signal-tech-badge');
+      const macroTitle = document.getElementById('signal-macro-title');
+      const macroBadge = document.getElementById('signal-macro-badge');
+
+      if (activeWorkspace === 'etf') {
+        if (lbl0) lbl0.textContent = '市值型 vs 高股息強弱對比（0050 vs 00918/00878/00919）';
+        if (lbl1) lbl1.textContent = '長天期美債 ETF 溫度計（00679B vs 10Y 美債殖利率）';
+        if (lbl2) lbl2.textContent = '高股息人氣焦點（00918 大華優利高填息30 即時狀態）';
+
+        const q0050 = getSymbolQuoteData(etfWatchlist.find(s => s.id === 'etf_0050') || { quoteSymbol: 'TWSE:0050' });
+        const highDivList = ['etf_00918', 'etf_00878', 'etf_00919', 'etf_0056']
+          .map(id => getSymbolQuoteData(etfWatchlist.find(s => s.id === id) || {}))
+          .filter(q => q && q.changePercent !== undefined);
+
+        if (twTitle && twBadge && q0050 && highDivList.length > 0) {
+          const avgDivPct = highDivList.reduce((acc, q) => acc + Number(q.changePercent || 0), 0) / highDivList.length;
+          const p0050 = Number(q0050.changePercent || 0);
+          const diff = p0050 - avgDivPct;
+          const c = getDirectionColors(diff >= 0);
+          twBadge.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(2)}%`;
+          twBadge.className = `px-2.5 py-1 rounded-xl text-xs font-mono font-bold border ${c.badge} shrink-0`;
+          twTitle.textContent = diff >= 0.25
+            ? `權值市值型領漲（0050 ${p0050 >= 0 ? '+' : ''}${p0050.toFixed(2)}%）`
+            : (diff <= -0.25
+              ? `高股息防禦抗跌（高息均 ${avgDivPct >= 0 ? '+' : ''}${avgDivPct.toFixed(2)}%）`
+              : `市值與高息輪動均衡（0050 ${p0050 >= 0 ? '+' : ''}${p0050.toFixed(2)}%）`);
+        }
+
+        const q679b = getSymbolQuoteData(etfWatchlist.find(s => s.id === 'etf_00679b') || { quoteSymbol: 'TPEX:00679B' });
+        const qUs10y = getSymbolQuoteData(macroWatchlist.find(s => s.id === 'us10y') || { quoteSymbol: 'TVC:US10Y' });
+        if (techTitle && techBadge) {
+          if (q679b && q679b.price !== undefined) {
+            const bPct = Number(q679b.changePercent || 0);
+            const c = getDirectionColors(bPct >= 0);
+            techBadge.textContent = `${formatPriceNumber(q679b.price)} (${bPct >= 0 ? '+' : ''}${bPct.toFixed(2)}%)`;
+            techBadge.className = `px-2.5 py-1 rounded-xl text-xs font-mono font-bold border ${c.badge} shrink-0`;
+            const yText = qUs10y?.price ? `美10Y債 ${Number(qUs10y.price).toFixed(2)}%` : '長天期美債';
+            techTitle.textContent = bPct >= 0 ? `美債價格走揚（${yText}）` : `美債價格承壓（${yText}）`;
+          } else {
+            techBadge.textContent = '待開盤';
+            techTitle.textContent = '等待 00679B 盤中報價同步';
+          }
+        }
+
+        const q00918 = getSymbolQuoteData(etfWatchlist.find(s => s.id === 'etf_00918') || { quoteSymbol: 'TWSE:00918' });
+        if (macroTitle && macroBadge) {
+          if (q00918 && q00918.price !== undefined) {
+            const p18 = Number(q00918.changePercent || 0);
+            const c = getDirectionColors(p18 >= 0);
+            macroBadge.textContent = `${formatPriceNumber(q00918.price)} (${p18 >= 0 ? '+' : ''}${p18.toFixed(2)}%)`;
+            macroBadge.className = `px-2.5 py-1 rounded-xl text-xs font-mono font-bold border ${c.badge} shrink-0`;
+            macroTitle.textContent = `00918 今日波動 ${q00918.change >= 0 ? '+' : ''}${Number(q00918.change || 0).toFixed(2)} 元（季配息追蹤）`;
+          } else {
+            macroBadge.textContent = '00918';
+            macroTitle.textContent = '正在同步 00918 大華優利高填息30 報價...';
+          }
+        }
+        return;
+      }
+
+      if (lbl0) lbl0.textContent = '台股開盤強弱參考（TSM ADR + 費半 + NQ）';
+      if (lbl1) lbl1.textContent = '科技與半導體風險偏好（SOX vs SPX）';
+      if (lbl2) lbl2.textContent = '總經資金與利率壓力（10Y 美債 + 美元指數）';
+
+      const qTsm = getSymbolQuoteData(macroWatchlist.find(s => s.id === 'tsm') || { quoteSymbol: 'NYSE:TSM' });
+      const qSox = getSymbolQuoteData(macroWatchlist.find(s => s.id === 'sox') || { quoteSymbol: 'NASDAQ:SOX' });
+      const qNq = getSymbolQuoteData(macroWatchlist.find(s => s.id === 'nq1') || { quoteSymbol: 'CME_MINI:NQ1!' });
+      const qSpx = getSymbolQuoteData(macroWatchlist.find(s => s.id === 'spx') || { quoteSymbol: 'FOREXCOM:SPXUSD' });
+      const qUs10y = getSymbolQuoteData(macroWatchlist.find(s => s.id === 'us10y') || { quoteSymbol: 'TVC:US10Y' });
+      const qDxy = getSymbolQuoteData(macroWatchlist.find(s => s.id === 'dxy') || { quoteSymbol: 'TVC:DXY' });
+
+      // 1. 台股開盤強弱參考
+      if (twTitle && twBadge && qTsm && qNq) {
+        const tsmPct = Number(qTsm.changePercent || 0);
+        const nqPct = Number(qNq.changePercent || 0);
+        const soxPct = Number(qSox?.changePercent || nqPct);
+        const composite = tsmPct * 0.5 + soxPct * 0.3 + nqPct * 0.2;
+        const c = getDirectionColors(composite >= 0);
+        twBadge.textContent = `${composite >= 0 ? '+' : ''}${composite.toFixed(2)}%`;
+        twBadge.className = `px-2.5 py-1 rounded-xl text-xs font-mono font-bold border ${c.badge} shrink-0`;
+        twTitle.textContent = composite >= 0.6
+          ? `偏多開高格局（TSM ${tsmPct >= 0 ? '+' : ''}${tsmPct.toFixed(2)}%）`
+          : (composite <= -0.6
+            ? `承壓低開格局（TSM ${tsmPct >= 0 ? '+' : ''}${tsmPct.toFixed(2)}%）`
+            : `平盤震盪整理（TSM ${tsmPct >= 0 ? '+' : ''}${tsmPct.toFixed(2)}%）`);
+      }
+
+      // 2. 科技與半導體風險偏好
+      if (techTitle && techBadge && qSox && qSpx) {
+        const spread = Number(qSox.changePercent || 0) - Number(qSpx.changePercent || 0);
+        const c = getDirectionColors(spread >= 0);
+        techBadge.textContent = `${spread >= 0 ? '+' : ''}${spread.toFixed(2)}%`;
+        techBadge.className = `px-2.5 py-1 rounded-xl text-xs font-mono font-bold border ${c.badge} shrink-0`;
+        techTitle.textContent = spread >= 0.3
+          ? '半導體領漲大盤，風險偏好積極'
+          : (spread <= -0.3 ? '半導體弱於大盤，資金轉向防禦' : '科技與大盤走勢同步均衡');
+      }
+
+      // 3. 總經資金與利率壓力
+      if (macroTitle && macroBadge && qUs10y && qDxy) {
+        const y10 = Number(qUs10y.price || 0);
+        const y10Chg = Number(qUs10y.change || 0);
+        const dxyChg = Number(qDxy.changePercent || 0);
+        const pressure = y10Chg > 0.03 && dxyChg > 0.15;
+        const easing = y10Chg < -0.03 && dxyChg < -0.15;
+        macroBadge.textContent = `10Y ${y10.toFixed(2)}%`;
+        if (pressure) {
+          macroBadge.className = 'px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
+          macroTitle.textContent = '殖利率與美元同步走升，留意估值壓力';
+        } else if (easing) {
+          macroBadge.className = 'px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+          macroTitle.textContent = '殖利率與美元回落，利好風險資產';
+        } else {
+          macroBadge.className = 'px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-slate-100 text-slate-700 shrink-0';
+          macroTitle.textContent = `美元 ${dxyChg >= 0 ? '+' : ''}${dxyChg.toFixed(2)}%，匯率利率區間波動`;
+        }
+      }
+    }
+
+    /**
+     * 查詢 TradingView Scanner 端點（儲存完整 high/low 與來源標籤）
+     */
+    async function queryTvScannerEndpoint(endpointUrl, tickers) {
+      if (!tickers || tickers.length === 0) return 0;
+      const payload = JSON.stringify({
+        symbols: { tickers, query: { types: [] } },
+        columns: ['close', 'change', 'change_abs', 'high', 'low', 'open']
+      });
+
+      const urlsToTry = [
+        endpointUrl,
+        `https://corsproxy.io/?${encodeURIComponent(endpointUrl)}`
+      ];
+
+      for (const url of urlsToTry) {
+        try {
+          const res = await fetchWithTimeout(url, 5500, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+            body: payload
+          });
+          if (!res.ok) continue;
+          const json = await res.json();
+          const rows = json?.data;
+          if (Array.isArray(rows) && rows.length > 0) {
+            let count = 0;
+            rows.forEach(row => {
+              const ticker = row.s;
+              const d = row.d || [];
+              if (ticker && d[0] !== null && d[0] !== undefined) {
+                const close = Number(d[0]);
+                const chgPct = Number(d[1] || 0);
+                const chgAbs = Number(d[2] || 0);
+                const high = Number(d[3] || close);
+                const low = Number(d[4] || close);
+                const open = Number(d[5] || close - chgAbs);
+                const prev = nativeQuotes[ticker] || {};
+                const spark = Array.isArray(prev.sparkline) && prev.sparkline.length >= 2
+                  ? [...prev.sparkline.slice(-11), close]
+                  : [open, (open + low) / 2, low, (high + low) / 2, high, close];
+
+                nativeQuotes[ticker] = {
+                  price: close,
+                  changePercent: chgPct,
+                  change: chgAbs,
+                  high,
+                  low,
+                  sparkline: spark,
+                  sourceTag: 'TV直連',
+                  updatedAt: Date.now()
+                };
+                count++;
+              }
+            });
+            if (count > 0) return count;
+          }
+        } catch (e) {}
+      }
+      return 0;
+    }
+
+    /**
+     * 單一標的 Yahoo Finance 日內行情備援
+     */
+    async function fetchYahooFallbackQuote(sym) {
+      const ySym = sym.yahooSymbol || inferYahooSymbol(sym.quoteSymbol);
+      if (!ySym) return false;
+      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=15m&range=1d`;
+      const relays = [
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+      ];
+
+      for (const url of relays) {
+        try {
+          const res = await fetchWithTimeout(url, 5000);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const result = json?.chart?.result?.[0];
+          const meta = result?.meta;
+          if (!meta || meta.regularMarketPrice === undefined || meta.regularMarketPrice === null) continue;
+
+          let close = Number(meta.regularMarketPrice);
+          let prevClose = Number(meta.chartPreviousClose || meta.previousClose || close);
+          let high = Number(meta.regularMarketDayHigh || close);
+          let low = Number(meta.regularMarketDayLow || close);
+
+          if ((sym.id === 'us10y' || sym.id === 'us05y') && close > 15) {
+            close /= 10;
+            prevClose /= 10;
+            if (high > 15) high /= 10;
+            if (low > 15) low /= 10;
+          }
+
+          const chgAbs = close - prevClose;
+          const chgPct = prevClose !== 0 ? (chgAbs / prevClose) * 100 : 0;
+          const rawCloses = result?.indicators?.quote?.[0]?.close || [];
+          const validSpark = rawCloses
+            .filter(v => v !== null && v !== undefined && !isNaN(v))
+            .map(v => ((sym.id === 'us10y' || sym.id === 'us05y') && v > 15 ? Number(v) / 10 : Number(v)));
+
+          nativeQuotes[sym.quoteSymbol] = {
+            price: close,
+            change: chgAbs,
+            changePercent: chgPct,
+            high,
+            low,
+            sparkline: validSpark.length >= 2 ? validSpark.slice(-16) : [prevClose, close],
+            sourceTag: 'Yahoo備援',
+            updatedAt: Date.now()
+          };
+          return true;
+        } catch (e) {}
+      }
+      return false;
+    }
+
+    /**
+     * 單一卡片手動強制重連
+     */
+    async function refreshSingleSymbol(id) {
+      const sym = watchlist.find(s => s.id === id);
+      if (!sym) return;
+      const spinEl = document.getElementById(`single-spin-${id}`);
+      if (spinEl) spinEl.classList.add('animate-spin');
+
+      const tickers = [sym.quoteSymbol, sym.altQuoteSymbol].filter(Boolean);
+      let okCount = await queryTvScannerEndpoint('https://scanner.tradingview.com/global/scan', tickers);
+      if (okCount === 0) {
+        const yOk = await fetchYahooFallbackQuote(sym);
+        if (yOk) okCount = 1;
+      }
+
+      if (spinEl) spinEl.classList.remove('animate-spin');
+      const bodyEl = document.getElementById(`tile-body-${sym.id}`);
+      if (bodyEl) bodyEl.innerHTML = renderNativeTileContent(sym);
+      saveNativeQuoteCache();
+      updateCrossMarketSignals();
+      showToast(okCount > 0 ? `已更新「${sym.name}」即時報價` : `「${sym.name}」已保留最新快取`);
+    }
+
+    /**
+     * 檢查所有標的到價提醒是否觸發
+     */
+    function evaluatePriceAlerts() {
+      let triggeredAny = false;
+      watchlist.forEach(sym => {
+        const q = getSymbolQuoteData(sym);
+        const reason = checkSymbolAlertTriggered(sym, q);
+        const cardEl = document.getElementById(`tile-card-${sym.id}`);
+        if (reason) {
+          if (cardEl) cardEl.classList.add('alert-triggered-card');
+          if (!sym._notifiedThisSession) {
+            sym._notifiedThisSession = true;
+            triggeredAny = true;
+            showToast(`🔔 到價提醒：【${sym.name}】${reason}`);
+          }
+        } else if (cardEl) {
+          cardEl.classList.remove('alert-triggered-card');
+        }
+      });
+      if (triggeredAny) playAlertChime();
+    }
+
+    function dismissAlert(id) {
+      const sym = watchlist.find(s => s.id === id);
+      if (!sym) return;
+      sym.alertAbove = null;
+      sym.alertBelow = null;
+      sym._notifiedThisSession = false;
+      saveWatchlist();
+      renderTilesGrid();
+      showToast(`已解除「${sym.name}」到價提醒`);
+    }
+
+    /**
+     * 三層批次與備援即時報價引擎
+     */
+    let quotesRefreshInFlight = false;
+    async function refreshAllNativeQuotes(manual = false) {
+      // 上一輪尚未完成時跳過，避免 5 秒輪詢請求堆疊
+      if (quotesRefreshInFlight) return;
+      quotesRefreshInFlight = true;
+      try {
+        await doRefreshAllNativeQuotes(manual);
+      } finally {
+        quotesRefreshInFlight = false;
+      }
+    }
+
+    async function doRefreshAllNativeQuotes(manual = false) {
+      const statusText = document.getElementById('quotes-last-sync');
+      const cycleStart = Date.now();
+
+      const allTickers = [...new Set(
+        [...macroWatchlist, ...etfWatchlist].flatMap(s => [s.quoteSymbol, s.altQuoteSymbol]).filter(Boolean)
+      )];
+      if (allTickers.length === 0) return;
+
+      let updatedCount = 0;
+      updatedCount += await queryTvScannerEndpoint('https://scanner.tradingview.com/global/scan', allTickers);
+
+      let missingSymbols = [...macroWatchlist, ...etfWatchlist].filter(sym => {
+        const q = getSymbolQuoteData(sym);
+        return !q || q.price === undefined || q.price === null || (q.updatedAt || 0) < cycleStart;
+      });
+
+      if (missingSymbols.length > 0) {
+        const missingTickers = [...new Set(
+          missingSymbols.flatMap(s => [s.quoteSymbol, s.altQuoteSymbol]).filter(Boolean)
+        )];
+        await Promise.all([
+          queryTvScannerEndpoint('https://scanner.tradingview.com/taiwan/scan', missingTickers),
+          queryTvScannerEndpoint('https://scanner.tradingview.com/futures/scan', missingTickers),
+          queryTvScannerEndpoint('https://scanner.tradingview.com/america/scan', missingTickers)
+        ]);
+      }
+
+      if (allTickers.includes('BINANCE:BTCUSDT')) {
+        try {
+          const bRes = await fetchWithTimeout('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT', 4000);
+          if (bRes.ok) {
+            const bData = await bRes.json();
+            if (bData && bData.lastPrice) {
+              const close = Number(bData.lastPrice);
+              const chgAbs = Number(bData.priceChange || 0);
+              const chgPct = Number(bData.priceChangePercent || 0);
+              const high = Number(bData.highPrice || close);
+              const low = Number(bData.lowPrice || close);
+              const prev = nativeQuotes['BINANCE:BTCUSDT'] || {};
+              const spark = Array.isArray(prev.sparkline) && prev.sparkline.length >= 2
+                ? [...prev.sparkline.slice(-11), close]
+                : [Number(bData.openPrice || close), low, high, close];
+
+              nativeQuotes['BINANCE:BTCUSDT'] = {
+                price: close,
+                change: chgAbs,
+                changePercent: chgPct,
+                high,
+                low,
+                sparkline: spark,
+                sourceTag: 'Binance直連',
+                updatedAt: Date.now()
+              };
+              updatedCount++;
+            }
+          }
+        } catch (e) {}
+      }
+
+      watchlist.forEach(sym => {
+        const bodyEl = document.getElementById(`tile-body-${sym.id}`);
+        if (bodyEl) bodyEl.innerHTML = renderNativeTileContent(sym);
+      });
+
+      const stillMissing = [...macroWatchlist, ...etfWatchlist].filter(sym => {
+        const q = getSymbolQuoteData(sym);
+        return !q || q.price === undefined || q.price === null || (q.updatedAt || 0) < cycleStart;
+      });
+
+      if (stillMissing.length > 0) {
+        await Promise.all(stillMissing.map(async sym => {
+          const ok = await fetchYahooFallbackQuote(sym);
+          if (ok) {
+            updatedCount++;
+            const bodyEl = document.getElementById(`tile-body-${sym.id}`);
+            if (bodyEl) bodyEl.innerHTML = renderNativeTileContent(sym);
+          }
+        }));
+      }
+
+      const loadedTotal = watchlist.filter(s => {
+        const q = getSymbolQuoteData(s);
+        return q && q.price !== undefined && q.price !== null;
+      }).length;
+
+      if (updatedCount > 0 || loadedTotal > 0) {
+        saveNativeQuoteCache();
+        updateCrossMarketSignals();
+        evaluatePriceAlerts();
+        const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        if (statusText) statusText.textContent = `即時行情已同步 ${loadedTotal}/${watchlist.length} 項 (${nowStr})`;
+        if (manual) showToast(`已更新 ${loadedTotal}/${watchlist.length} 項即時市場報價`);
+      } else if (manual) {
+        showToast('已顯示最新快取行情數據');
+      }
+    }
+
+    function removeSymbol(id) {
+      if (watchlist.length <= 1) {
+        showToast('至少需保留 1 項監控標的');
+        return;
+      }
+      watchlist = watchlist.filter(s => s.id !== id);
+      saveWatchlist();
+      renderCategoryPills();
+      renderTilesGrid();
+      syncChartDropdowns();
+      showToast('已移除該監控標的');
+    }
+
+    /**
+     * 下方精選 K 線焦點區控制
+     */
+    function syncChartDropdowns() {
+      const sel0 = document.getElementById('primary-chart-select');
+      const sel1 = document.getElementById('secondary-chart-select');
+      if (!sel0 || !sel1) return;
+
+      const optionsHtml = watchlist.map(s => {
+        const tv = s.tvSymbol || s.quoteSymbol;
+        return `<option value="${tv}">${s.name} (${tv})</option>`;
+      }).join('');
+
+      sel0.innerHTML = optionsHtml;
+      sel1.innerHTML = optionsHtml;
+      sel0.value = focusSymbols[0];
+      sel1.value = focusSymbols[1];
+    }
+
+    function setFocusChartMode(mode) {
+      focusChartMode = mode;
+      const grid = document.getElementById('focus-charts-grid');
+      const panel1 = document.getElementById('focus-panel-1');
+      const selWrapper1 = document.getElementById('secondary-select-wrapper');
+      const btn1 = document.getElementById('btn-chart-mode-1');
+      const btn2 = document.getElementById('btn-chart-mode-2');
+
+      if (mode === 2) {
+        grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4 p-4 bg-slate-50/50';
+        panel1.classList.remove('hidden');
+        selWrapper1.classList.remove('hidden');
+        btn2.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs transition-all';
+        btn1.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all';
+        renderFocusKLineChart(1);
+      } else {
+        grid.className = 'grid grid-cols-1 gap-4 p-4 bg-slate-50/50';
+        panel1.classList.add('hidden');
+        selWrapper1.classList.add('hidden');
+        btn1.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs transition-all';
+        btn2.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all';
+      }
+    }
+
+    function onChartSelectChange(slotIdx, tvSymbol) {
+      focusSymbols[slotIdx] = tvSymbol;
+      renderFocusKLineChart(slotIdx);
+    }
+
+    function loadSymbolIntoFocusChart(tvSymbol, displayName) {
+      focusSymbols[0] = tvSymbol;
+      const sel0 = document.getElementById('primary-chart-select');
+      if (sel0) sel0.value = tvSymbol;
+      renderFocusKLineChart(0, displayName);
+      document.getElementById('kline-focus-section')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast(`已載入 ${displayName} K 線圖`);
+    }
+
+    function renderFocusKLineChart(slotIdx, customName = null) {
+      const containerId = `tv_focus_container_${slotIdx}`;
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const symbol = focusSymbols[slotIdx] || (slotIdx === 0 ? 'NYSE:TSM' : 'FOREXCOM:NSXUSD');
+      const matched = watchlist.find(s => (s.tvSymbol || s.quoteSymbol) === symbol);
+      const titleEl = document.getElementById(`focus-title-${slotIdx}`);
+      const symEl = document.getElementById(`focus-symbol-${slotIdx}`);
+      if (titleEl) titleEl.textContent = customName || matched?.name || symbol;
+      if (symEl) symEl.textContent = symbol;
+
+      container.innerHTML = '';
+      if (typeof TradingView !== 'undefined' && TradingView.widget) {
+        new TradingView.widget({
+          autosize: true,
+          symbol: symbol,
+          interval: '15',
+          timezone: 'Asia/Taipei',
+          theme: 'light',
+          style: '1',
+          locale: 'zh_TW',
+          toolbar_bg: '#F8FAFC',
+          enable_publishing: false,
+          hide_side_toolbar: false,
+          allow_symbol_change: true,
+          container_id: containerId
+        });
+      }
+    }
+
+    /**
+     * 新增 / 編輯監控標的與到價提醒 Modal 控制
+     */
+    function syncModalWorkspaceFields(selectedCategory = null) {
+      const catSelect = document.getElementById('input-category');
+      const etfMetaBox = document.getElementById('etf-meta-fields');
+      const presetContainer = document.getElementById('preset-chips-container');
+
+      if (activeWorkspace === 'etf') {
+        if (etfMetaBox) etfMetaBox.classList.remove('hidden');
+        if (catSelect) {
+          catSelect.innerHTML = `
+            <option value="市值權值型">市值權值型</option>
+            <option value="高股息人氣型">高股息人氣型</option>
+            <option value="科技與債券型">科技與債券型</option>
+          `;
+          if (selectedCategory) catSelect.value = selectedCategory;
+        }
+        if (presetContainer) {
+          presetContainer.innerHTML = `
+            <button type="button" onclick="fillPresetSymbol('00918 大華優利高填息30', 'TWSE:00918', 'TWSE:00918', '00918.TW', '高股息人氣型', 'coral', '季配', '預估殖利率 ~9.5%')" class="text-[11px] px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 font-medium transition-colors">00918 優利高填息</button>
+            <button type="button" onclick="fillPresetSymbol('00713 元大台灣高息低波', 'TWSE:00713', 'TWSE:00713', '00713.TW', '高股息人氣型', 'emerald', '季配', '低波動高息')" class="text-[11px] px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 font-medium transition-colors">00713 高息低波</button>
+            <button type="button" onclick="fillPresetSymbol('00687B 國泰20年美債', 'TPEX:00687B', 'TPEX:00687B', '00687B.TWO', '科技與債券型', 'sky', '季配', '長天期美債')" class="text-[11px] px-2 py-1 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/70 font-medium transition-colors">00687B 國泰美債</button>
+            <button type="button" onclick="fillPresetSymbol('00939 統一台灣高息動能', 'TWSE:00939', 'TWSE:00939', '00939.TW', '高股息人氣型', 'amber', '月配', '動能月配息')" class="text-[11px] px-2 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/70 font-medium transition-colors">00939 高息動能</button>
+          `;
+        }
+      } else {
+        if (etfMetaBox) etfMetaBox.classList.add('hidden');
+        if (catSelect) {
+          catSelect.innerHTML = `
+            <option value="美股四大指數">美股四大指數</option>
+            <option value="美股四大期貨">美股四大期貨</option>
+            <option value="總經/公債/原油">總經/公債/原油</option>
+            <option value="台股/半導體">台股/半導體</option>
+          `;
+          if (selectedCategory) catSelect.value = selectedCategory;
+        }
+        if (presetContainer) {
+          presetContainer.innerHTML = `
+            <button type="button" onclick="fillPresetSymbol('黃金期貨 (Gold)', 'COMEX:GC1!', 'OANDA:XAUUSD', 'GC=F', '總經/公債/原油', 'amber')" class="text-[11px] px-2 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/70 font-medium transition-colors">黃金 (GC1!)</button>
+            <button type="button" onclick="fillPresetSymbol('NVIDIA 輝達', 'NASDAQ:NVDA', 'NASDAQ:NVDA', 'NVDA', '台股/半導體', 'emerald')" class="text-[11px] px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 font-medium transition-colors">輝達 (NVDA)</button>
+            <button type="button" onclick="fillPresetSymbol('美元/日圓 (USD/JPY)', 'FX_IDC:USDJPY', 'OANDA:USDJPY', 'JPY=X', '總經/公債/原油', 'sky')" class="text-[11px] px-2 py-1 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/70 font-medium transition-colors">USD/JPY</button>
+            <button type="button" onclick="fillPresetSymbol('以太幣 (ETH)', 'BINANCE:ETHUSDT', 'COINBASE:ETHUSD', 'ETH-USD', '總經/公債/原油', 'indigo')" class="text-[11px] px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 font-medium transition-colors">以太幣 (ETH)</button>
+          `;
+        }
+      }
+    }
+
+    function openSymbolModal() {
+      document.getElementById('edit-symbol-id').value = '';
+      document.getElementById('symbol-modal-title').textContent = activeWorkspace === 'etf' ? '新增台股 ETF 監控方格' : '新增監控標的方格';
+      document.getElementById('modal-badge-icon').textContent = '+';
+      document.getElementById('btn-submit-symbol').textContent = '新增至儀表板';
+      document.getElementById('preset-chips-box')?.classList.remove('hidden');
+      document.getElementById('symbol-form')?.reset();
+      syncModalWorkspaceFields();
+      document.getElementById('symbol-modal')?.classList.remove('hidden');
+    }
+
+    function openEditModal(id) {
+      const sym = watchlist.find(s => s.id === id);
+      if (!sym) return;
+      document.getElementById('edit-symbol-id').value = sym.id;
+      document.getElementById('symbol-modal-title').textContent = `編輯標的：${sym.name}`;
+      document.getElementById('modal-badge-icon').textContent = '✎';
+      document.getElementById('btn-submit-symbol').textContent = '儲存變更';
+      document.getElementById('preset-chips-box')?.classList.add('hidden');
+      syncModalWorkspaceFields(sym.category);
+
+      document.getElementById('input-name').value = sym.name || '';
+      document.getElementById('input-quote').value = sym.quoteSymbol || '';
+      document.getElementById('input-tv').value = sym.tvSymbol || '';
+      document.getElementById('input-yahoo').value = sym.yahooSymbol || '';
+      document.getElementById('input-div-freq').value = sym.divFreq || '季配';
+      document.getElementById('input-div-yield').value = sym.divYield || '';
+      document.getElementById('input-alert-above').value = sym.alertAbove ?? '';
+      document.getElementById('input-alert-below').value = sym.alertBelow ?? '';
+      document.getElementById('input-color').value = sym.color || 'indigo';
+
+      document.getElementById('symbol-modal')?.classList.remove('hidden');
+    }
+
+    function closeSymbolModal() {
+      document.getElementById('symbol-modal')?.classList.add('hidden');
+      document.getElementById('symbol-form')?.reset();
+    }
+
+    function clearModalAlerts() {
+      document.getElementById('input-alert-above').value = '';
+      document.getElementById('input-alert-below').value = '';
+    }
+
+    function fillPresetSymbol(name, quoteSym, tvSym, yahooSym, category, color, divFreq = '季配', divYield = '') {
+      document.getElementById('input-name').value = name;
+      document.getElementById('input-quote').value = quoteSym;
+      document.getElementById('input-tv').value = tvSym;
+      document.getElementById('input-yahoo').value = yahooSym;
+      document.getElementById('input-category').value = category;
+      document.getElementById('input-color').value = color;
+      if (document.getElementById('input-div-freq')) document.getElementById('input-div-freq').value = divFreq;
+      if (document.getElementById('input-div-yield')) document.getElementById('input-div-yield').value = divYield;
+    }
+
+    function handleSaveSymbol(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-symbol-id').value.trim();
+      const name = document.getElementById('input-name').value.trim();
+      const quoteSymbol = document.getElementById('input-quote').value.trim().toUpperCase();
+      const tvSymbol = (document.getElementById('input-tv').value.trim() || quoteSymbol).toUpperCase();
+      const yahooSymbol = document.getElementById('input-yahoo').value.trim() || inferYahooSymbol(quoteSymbol);
+      const divFreq = document.getElementById('input-div-freq')?.value || '季配';
+      const divYield = document.getElementById('input-div-yield')?.value.trim() || '';
+      const alertAboveRaw = document.getElementById('input-alert-above').value.trim();
+      const alertBelowRaw = document.getElementById('input-alert-below').value.trim();
+      const alertAbove = alertAboveRaw !== '' ? Number(alertAboveRaw) : null;
+      const alertBelow = alertBelowRaw !== '' ? Number(alertBelowRaw) : null;
+      const category = document.getElementById('input-category').value;
+      const color = document.getElementById('input-color').value;
+
+      if (!name || !quoteSymbol) return;
+
+      if (editId) {
+        const idx = watchlist.findIndex(s => s.id === editId);
+        if (idx !== -1) {
+          watchlist[idx] = {
+            ...watchlist[idx],
+            name,
+            quoteSymbol,
+            tvSymbol,
+            yahooSymbol,
+            isEtf: activeWorkspace === 'etf',
+            divFreq,
+            divYield,
+            alertAbove,
+            alertBelow,
+            _notifiedThisSession: false,
+            category,
+            color
+          };
+          showToast(`已更新「${name}」設定`);
+        }
+      } else {
+        watchlist.push({
+          id: (activeWorkspace === 'etf' ? 'etf_' : 'custom_') + Date.now(),
+          name,
+          quoteSymbol,
+          tvSymbol,
+          yahooSymbol,
+          isEtf: activeWorkspace === 'etf',
+          divFreq,
+          divYield,
+          alertAbove,
+          alertBelow,
+          category,
+          color,
+          icon: activeWorkspace === 'etf' ? 'dollar' : 'chart'
+        });
+        showToast(`已新增「${name}」監控方格`);
+      }
+
+      saveWatchlist();
+      renderCategoryPills();
+      renderTilesGrid();
+      syncChartDropdowns();
+      refreshAllNativeQuotes(false);
+      closeSymbolModal();
+    }
+
+    function openJsonModal() {
+      const textarea = document.getElementById('json-editor-textarea');
+      const errEl = document.getElementById('json-error-msg');
+      if (errEl) errEl.classList.add('hidden');
+      if (textarea) textarea.value = JSON.stringify(watchlist, null, 2);
+      document.getElementById('json-modal')?.classList.remove('hidden');
+    }
+
+    function closeJsonModal() {
+      document.getElementById('json-modal')?.classList.add('hidden');
+    }
+
+    function copyJsonToClipboard() {
+      const textarea = document.getElementById('json-editor-textarea');
+      if (!textarea) return;
+      textarea.select();
+      document.execCommand('copy');
+      showToast('已複製 JSON 配置至剪貼簿');
+    }
+
+    function applyJsonConfig() {
+      const textarea = document.getElementById('json-editor-textarea');
+      const errEl = document.getElementById('json-error-msg');
+      try {
+        const parsed = JSON.parse(textarea.value);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error('JSON 必須為包含至少一項標的物件的陣列');
+        }
+        watchlist = parsed.map((item, idx) => ({
+          id: item.id || `item_${idx}_${Date.now()}`,
+          name: item.name || item.quoteSymbol || '未命名標的',
+          quoteSymbol: String(item.quoteSymbol || item.tvSymbol || '').toUpperCase(),
+          altQuoteSymbol: item.altQuoteSymbol ? String(item.altQuoteSymbol).toUpperCase() : '',
+          tvSymbol: String(item.tvSymbol || item.quoteSymbol || '').toUpperCase(),
+          yahooSymbol: item.yahooSymbol || inferYahooSymbol(item.quoteSymbol),
+          alertAbove: item.alertAbove ?? null,
+          alertBelow: item.alertBelow ?? null,
+          category: item.category || '美股四大指數',
+          color: COLOR_STYLES[item.color] ? item.color : 'indigo',
+          icon: ICON_SVGS[item.icon] ? item.icon : 'chart',
+          suffix: item.suffix || ''
+        }));
+        saveWatchlist();
+        renderCategoryPills();
+        renderTilesGrid();
+        syncChartDropdowns();
+        refreshAllNativeQuotes(false);
+        closeJsonModal();
+        showToast('已成功套用自訂 JSON 配置');
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = `JSON 格式錯誤：${err.message}`;
+          errEl.classList.remove('hidden');
+        }
+      }
+    }
+
+    /**
+     * 跨市場財經新聞快訊引擎（三層直連原廠新聞 API + 關鍵字高亮）
+     */
+    const NEWS_CACHE_STORAGE_KEY = 'multi_market_verified_news_v2';
+
+    const NEWS_CHANNELS = {
+      us: {
+        label: '美股與科技',
+        cnyesCats: ['us_stock'],
+        yahooRss: 'https://tw.stock.yahoo.com/rss?category=intl-markets',
+        tvSections: ['stocks'],
+        portalUrl: 'https://news.cnyes.com/news/cat/us_stock'
+      },
+      fx: {
+        label: '期匯與原物料',
+        cnyesCats: ['forex', 'future'],
+        yahooRss: 'https://tw.stock.yahoo.com/rss?category=funds-news',
+        tvSections: ['forex', 'commodities'],
+        portalUrl: 'https://news.cnyes.com/news/cat/forex'
+      },
+      tw: {
+        label: '台股與半導體',
+        cnyesCats: ['tw_stock'],
+        yahooRss: 'https://tw.stock.yahoo.com/rss?category=tw-market',
+        tvSections: ['indices'],
+        portalUrl: 'https://news.cnyes.com/news/cat/tw_stock'
+      }
+    };
+
+    let activeNewsTab = 'us';
+    let newsKeyword = '';
+    let cachedNewsData = { us: [], fx: [], tw: [] };
+
+    function isValidDirectArticleUrl(url) {
+      if (!url || typeof url !== 'string') return false;
+      const trimmed = url.trim();
+      if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) return false;
+      if (trimmed.includes('google.com/search') || trimmed.includes('bing.com/search') || trimmed.includes('yahoo.com/search')) {
+        return false;
+      }
+      return true;
+    }
+
+    function formatUnixOrDate(input) {
+      if (!input) return '剛剛';
+      let ms = Number(input);
+      if (!isNaN(ms) && ms > 0) {
+        if (ms < 1e12) ms *= 1000;
+      } else {
+        ms = Date.parse(input);
+      }
+      if (isNaN(ms)) return '最新';
+
+      const diffMins = Math.max(1, Math.floor((Date.now() - ms) / 60000));
+      if (diffMins < 60) return `${diffMins} 分鐘前`;
+      const diffHours = Math.floor(diffMins / 60);
+      if (diffHours < 24) return `${diffHours} 小時前`;
+      const d = new Date(ms);
+      return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadSavedNewsCache() {
+      try {
+        const raw = localStorage.getItem(NEWS_CACHE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            ['us', 'fx', 'tw'].forEach(k => {
+              if (Array.isArray(parsed[k])) {
+                cachedNewsData[k] = parsed[k].filter(item => item && item.title && isValidDirectArticleUrl(item.link));
+              }
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveNewsCache() {
+      try {
+        localStorage.setItem(NEWS_CACHE_STORAGE_KEY, JSON.stringify(cachedNewsData));
+      } catch (e) {}
+    }
+
+    async function fetchFromCnyesApi(cnyesCats) {
+      const cats = Array.isArray(cnyesCats) ? cnyesCats : [cnyesCats];
+      const collected = [];
+      const seenIds = new Set();
+
+      for (const cat of cats) {
+        const targetUrl = `https://api.cnyes.com/media/api/v1/newslist/category/${cat}?limit=10`;
+        const endpoints = [
+          targetUrl,
+          `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+        ];
+
+        for (const url of endpoints) {
+          try {
+            const res = await fetchWithTimeout(url, 5500);
+            if (!res.ok) continue;
+            const json = await res.json();
+            const list = json?.items?.data;
+            if (Array.isArray(list) && list.length > 0) {
+              list.forEach(item => {
+                if (item && item.newsId && item.title && !seenIds.has(item.newsId)) {
+                  const link = `https://news.cnyes.com/news/id/${item.newsId}`;
+                  if (isValidDirectArticleUrl(link)) {
+                    seenIds.add(item.newsId);
+                    collected.push({
+                      title: String(item.title).trim(),
+                      source: cat === 'future' ? '鉅亨期貨' : (cat === 'forex' ? '鉅亨外匯' : '鉅亨網'),
+                      time: formatUnixOrDate(item.publishAt),
+                      publishTs: Number(item.publishAt || 0),
+                      link
+                    });
+                  }
+                }
+              });
+              break;
+            }
+          } catch (e) {}
+        }
+      }
+
+      if (collected.length > 0) {
+        collected.sort((a, b) => (b.publishTs || 0) - (a.publishTs || 0));
+        return collected.slice(0, 10);
+      }
+      return null;
+    }
+
+    async function fetchFromDirectRssJson(rssUrl, defaultSource) {
+      const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+      try {
+        const res = await fetchWithTimeout(apiUrl, 5500);
+        if (!res.ok) return null;
+        const json = await res.json();
+        const items = json?.items;
+        if (Array.isArray(items) && items.length > 0) {
+          const articles = items
+            .map(item => ({
+              title: String(item.title || '').trim(),
+              source: defaultSource,
+              time: formatUnixOrDate(item.pubDate),
+              link: String(item.link || '').trim()
+            }))
+            .filter(a => a.title && isValidDirectArticleUrl(a.link));
+
+          if (articles.length > 0) return articles.slice(0, 10);
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function fetchFromTradingViewNews(sections) {
+      const secList = Array.isArray(sections) ? sections : [sections];
+      const collected = [];
+      const seenLinks = new Set();
+
+      for (const section of secList) {
+        const tvUrl = `https://news-headlines.tradingview.com/v2/headlines?client=web&lang=zh-Hant&section=${encodeURIComponent(section)}`;
+        try {
+          const res = await fetchWithTimeout(tvUrl, 5500);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const items = json?.items;
+          if (Array.isArray(items) && items.length > 0) {
+            items.forEach(item => {
+              const directLink = item.link
+                ? String(item.link)
+                : (item.storyPath ? `https://www.tradingview.com${item.storyPath}` : '');
+              if (item.title && isValidDirectArticleUrl(directLink) && !seenLinks.has(directLink)) {
+                seenLinks.add(directLink);
+                collected.push({
+                  title: String(item.title).trim(),
+                  source: item.provider?.name || 'TradingView',
+                  time: formatUnixOrDate(item.published),
+                  publishTs: Number(item.published || 0),
+                  link: directLink
+                });
+              }
+            });
+          }
+        } catch (e) {}
+      }
+
+      if (collected.length > 0) {
+        collected.sort((a, b) => (b.publishTs || 0) - (a.publishTs || 0));
+        return collected.slice(0, 10);
+      }
+      return null;
+    }
+
+    async function fetchChannelNews(tabKey) {
+      const channel = NEWS_CHANNELS[tabKey];
+      const cnyesArticles = await fetchFromCnyesApi(channel.cnyesCats);
+      if (cnyesArticles) return { items: cnyesArticles, provider: '鉅亨網即時 API' };
+
+      const rssArticles = await fetchFromDirectRssJson(channel.yahooRss, 'Yahoo奇摩財經');
+      if (rssArticles) return { items: rssArticles, provider: 'Yahoo奇摩財經 RSS' };
+
+      const tvArticles = await fetchFromTradingViewNews(channel.tvSections);
+      if (tvArticles) return { items: tvArticles, provider: 'TradingView 新聞' };
+
+      return null;
+    }
+
+    function setNewsKeyword(kw) {
+      newsKeyword = kw;
+      const input = document.getElementById('news-keyword-input');
+      const clearBtn = document.getElementById('btn-clear-news-kw');
+      if (input && input.value !== kw) input.value = kw;
+      if (clearBtn) {
+        if (kw) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+      document.querySelectorAll('.news-kw-chip').forEach(btn => {
+        const isMatch = (kw === '' && btn.textContent === '全部') || (kw !== '' && btn.textContent.includes(kw));
+        btn.className = isMatch
+          ? 'news-kw-chip px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200'
+          : 'news-kw-chip px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200';
+      });
+      renderActiveNewsTab();
+    }
+
+    function onNewsKeywordInput(val) {
+      newsKeyword = val.trim();
+      const clearBtn = document.getElementById('btn-clear-news-kw');
+      if (clearBtn) {
+        if (newsKeyword) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+      renderActiveNewsTab();
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function highlightNewsTitle(title, kw) {
+      if (!kw) return title;
+      const regex = new RegExp(`(${escapeRegExp(kw)})`, 'gi');
+      return title.replace(regex, '<mark class="bg-amber-200/80 text-slate-900 px-0.5 rounded">$1</mark>');
+    }
+
+    function switchNewsTab(tabKey) {
+      activeNewsTab = tabKey;
+      ['us', 'fx', 'tw'].forEach(key => {
+        const btn = document.getElementById(`news-tab-${key}`);
+        if (!btn) return;
+        const isSelected = key === tabKey;
+        btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        btn.className = isSelected
+          ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs transition-all flex items-center gap-1.5'
+          : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
+      });
+      renderActiveNewsTab();
+    }
+
+    function renderActiveNewsTab() {
+      const panel = document.getElementById('news-tab-panel');
+      const badge = document.getElementById('news-active-badge');
+      if (!panel) return;
+
+      const channel = NEWS_CHANNELS[activeNewsTab];
+      const rawList = cachedNewsData[activeNewsTab] || [];
+
+      // 若有輸入關鍵字，將命中的新聞優先置頂並高亮顯示
+      const list = newsKeyword
+        ? [
+            ...rawList.filter(i => i.title.toLowerCase().includes(newsKeyword.toLowerCase())),
+            ...rawList.filter(i => !i.title.toLowerCase().includes(newsKeyword.toLowerCase()))
+          ]
+        : rawList;
+
+      const matchCount = newsKeyword
+        ? rawList.filter(i => i.title.toLowerCase().includes(newsKeyword.toLowerCase())).length
+        : list.length;
+
+      if (badge) {
+        badge.textContent = newsKeyword
+          ? `${channel.label} · 命中 ${matchCount}/${list.length} 則`
+          : `${channel.label} · ${list.length} 則`;
+      }
+
+      if (list.length === 0) {
+        panel.className = 'p-6 flex flex-col items-center justify-center text-center gap-2';
+        panel.innerHTML = `
+          <p class="text-xs font-semibold text-slate-600">正在連線至財經新聞原廠端點...</p>
+          <p class="text-[11px] text-slate-400">若您的網路環境封鎖外部新聞 API，可點擊「更新新聞」重試，或直接前往 <a href="${channel.portalUrl}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 underline font-semibold">鉅亨網${channel.label}專區</a></p>
+        `;
+        return;
+      }
+
+      panel.className = 'p-3 grid grid-cols-1 md:grid-cols-2 md:grid-rows-5 md:grid-flow-col gap-x-5 gap-y-1.5';
+      panel.innerHTML = list.map((item, idx) => {
+        const isMatched = newsKeyword && item.title.toLowerCase().includes(newsKeyword.toLowerCase());
+        return `
+          <a href="${item.link}" target="_blank" rel="noopener noreferrer" title="${item.title}（點擊開啟原文）"
+             class="group flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border transition-all min-w-0 ${
+               isMatched
+                 ? 'bg-amber-50/70 border-amber-200/80 hover:bg-amber-50'
+                 : 'hover:bg-slate-50 border-transparent hover:border-slate-200/70'
+             }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 h-5 rounded-md text-[11px] font-mono font-bold flex items-center justify-center shrink-0 ${
+                isMatched
+                  ? 'bg-amber-500 text-white'
+                  : (idx < 3 ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-100 text-slate-500')
+              }">${idx + 1}</span>
+              <span class="text-xs font-medium text-slate-700 group-hover:text-indigo-600 truncate transition-colors">${highlightNewsTitle(item.title, newsKeyword)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 text-[10px] text-slate-400">
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-medium">${item.source}</span>
+              <span class="tabular-nums">${item.time}</span>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    async function refreshAllMarketNews(manual = false) {
+      const statusEl = document.getElementById('news-sync-status');
+      const sourceTagEl = document.getElementById('news-source-tag');
+      const iconEl = document.getElementById('news-refresh-icon');
+      if (iconEl) iconEl.classList.add('animate-spin');
+      if (statusEl) statusEl.textContent = '正在同步原廠新聞內文...';
+
+      renderActiveNewsTab();
+
+      try {
+        const [usRes, fxRes, twRes] = await Promise.all([
+          fetchChannelNews('us'),
+          fetchChannelNews('fx'),
+          fetchChannelNews('tw')
+        ]);
+
+        let updatedChannels = 0;
+        let activeProvider = '';
+
+        if (usRes) { cachedNewsData.us = usRes.items; updatedChannels++; activeProvider = usRes.provider; }
+        if (fxRes) { cachedNewsData.fx = fxRes.items; updatedChannels++; activeProvider = activeProvider || fxRes.provider; }
+        if (twRes) { cachedNewsData.tw = twRes.items; updatedChannels++; activeProvider = activeProvider || twRes.provider; }
+
+        if (updatedChannels > 0) {
+          saveNewsCache();
+        }
+        renderActiveNewsTab();
+
+        const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' });
+        if (statusEl) {
+          statusEl.textContent = updatedChannels > 0
+            ? `最後更新 ${nowStr}`
+            : (cachedNewsData.us.length > 0 ? `顯示快取新聞 (${nowStr})` : '連線受限');
+        }
+        if (sourceTagEl && activeProvider) {
+          sourceTagEl.textContent = `直連原文：${activeProvider}`;
+        }
+        if (manual) {
+          showToast(updatedChannels > 0 ? '已同步最新原廠新聞內文連結' : '新聞端點暫時無法連線');
+        }
+      } finally {
+        if (iconEl) iconEl.classList.remove('animate-spin');
+      }
+    }
+
+    // 頁面初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      loadColorScheme();
+      loadNativeQuoteCache();
+      loadSavedNewsCache();
+      loadWatchlist();
+      updateMarketClocks();
+      setInterval(updateMarketClocks, 1000);
+
+      switchWorkspace(activeWorkspace);
+      refreshAllNativeQuotes(false);
+
+      // 每 5 秒自動背景批次更新所有報價方格（分頁隱藏時暫停，切回立即更新）
+      setInterval(() => {
+        if (!document.hidden) refreshAllNativeQuotes(false);
+      }, 5000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshAllNativeQuotes(false);
+      });
+
+      // 載入即時新聞快訊
+      refreshAllMarketNews(false);
+    });
+  </script>
+</body>
+</html>
